@@ -16,6 +16,7 @@ from epy_agent._chat import (
 
 __all__ = [
     "Agent",
+    "AssistantPanel",
     "ChatUnavailableError",
     "Tool",
     "ToolAction",
@@ -23,6 +24,7 @@ __all__ = [
     "available",
     "chat_completion",
     "complete",
+    "create_panel",
     "default_model",
     "list_models",
     "list_providers",
@@ -57,3 +59,19 @@ def chat_completion(
         return complete(chosen, chosen_model, system, transcript)
 
     return complete_turn
+
+
+def create_panel(**kwargs: object) -> object:
+    """Open the assistant panel (requires the ``ui`` extra)."""
+    from epy_agent._ui.assistant import AssistantPanel
+
+    return AssistantPanel(**kwargs)
+
+
+def __getattr__(name: str) -> object:
+    """Resolve the Qt panel lazily, so the core imports without Qt."""
+    if name == "AssistantPanel":
+        from epy_agent._ui.assistant import AssistantPanel
+
+        return AssistantPanel
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
