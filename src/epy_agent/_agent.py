@@ -84,9 +84,9 @@ class Agent:
     def _system(self) -> str:
         lines = [
             "You are the ePy agent. Answer in the user's language.",
-            "To use a tool, answer with only a JSON object like "
+            ("To use a tool, answer with only a JSON object like "
             '{"tool": "<name>", "arguments": {}}. Otherwise answer '
-            "normally.",
+            "normally."),
         ]
         for tool in self._tools.values():
             lines.append(f"- {tool.name}: {tool.description}")
