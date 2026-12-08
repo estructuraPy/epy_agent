@@ -28,6 +28,7 @@ __all__ = [
     "default_model",
     "list_models",
     "list_providers",
+    "panel_available",
     "preferred_model",
     "preferred_provider",
 ]
@@ -75,3 +76,13 @@ def __getattr__(name: str) -> object:
 
         return AssistantPanel
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def panel_available() -> bool:
+    """Return whether the Qt assistant panel can be imported."""
+    import importlib.util
+
+    return (
+        importlib.util.find_spec("PySide6") is not None
+        and importlib.util.find_spec("epy_agent._ui.assistant") is not None
+    )
