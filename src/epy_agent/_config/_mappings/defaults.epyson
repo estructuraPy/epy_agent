@@ -1,0 +1,9 @@
+{
+  "mapping_id": "defaults",
+  "version": "1.0.0",
+  "audit_status": "n_a",
+  "audit_notes": "Selector naming the default mapping catalogues: configuration only.",
+  "references": {"entries": []},
+  "description": "Preselected mapping catalogs. One space, four roles: the provider table, the typology list, the prompt parts and the vocabularies each name their own entry.",
+  "recommended": {"providers_mapping": "providers", "prompt_typologies_mapping": "prompt_typologies", "prompt_parts_mapping": "prompt_parts", "prompt_vocabularies_mapping": "prompt_vocabularies", "products_mapping": "products", "disciplines_mapping": "disciplines", "frameworks_mapping": "frameworks"}
+}
