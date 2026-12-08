@@ -1,0 +1,110 @@
+"""The official chat capability exposed to the rest of the suite.
+
+Consumers never import the provider layer themselves. They ask this
+module for the configured providers, resolve the model when none was
+named, and send one completion request. The provider catalog,
+credentials and dialects remain owned by epy_draft.
+"""
+
+from __future__ import annotations
+
+import importlib
+from typing import Any
+
+__all__ = [
+    "ChatUnavailableError",
+    "available",
+    "complete",
+    "default_model",
+    "list_models",
+    "list_providers",
+    "preferred_model",
+    "preferred_provider",
+]
+
+DEFAULT_MAX_TOKENS = 1500
+"""How long one assistant answer may get, in tokens."""
+
+_REGISTRY = "epy_agent._providers.registry"
+_BASE = "epy_agent._providers.base"
+
+
+class ChatUnavailableError(RuntimeError):
+    """The provider layer cannot be reached."""
+
+
+def available() -> bool:
+    """Return whether the provider layer can be imported."""
+    try:
+        importlib.import_module(_REGISTRY)
+    except (ImportError, OSError):
+        return False
+    return True
+
+
+def _registry() -> Any:
+    try:
+        return importlib.import_module(_REGISTRY)
+    except (ImportError, OSError) as exc:
+        raise ChatUnavailableError(
+            "epy_draft is not available: the assistant needs its provider "
+            "catalog and credentials."
+        ) from exc
+
+
+def list_providers() -> list[str]:
+    """Return the provider ids configured in epy_draft."""
+    return [str(item) for item in _registry().list_providers()]
+
+
+def list_models(provider: str) -> list[str]:
+    """Return the models one provider offers."""
+    return [str(item) for item in _registry().fetch_models(provider)]
+
+
+def default_model(provider: str) -> str:
+    """Return a provider's first model, or an empty string.
+
+    A local server may have nothing pulled and a hosted provider may be
+    unreachable. This is a convenience, so a failure is not fatal: the
+    assistant reports it when it tries to send.
+    """
+    try:
+        models = list_models(provider)
+    except Exception:  # noqa: BLE001 - the caller reports the send failure
+        return ""
+    return models[0] if models else ""
+
+
+def complete(
+    provider: str,
+    model: str,
+    system: str,
+    user: str,
+    *,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+) -> str:
+    """Run one non-streaming completion through epy_draft's registry."""
+    base = importlib.import_module(_BASE)
+    request = base.ChatRequest(
+        system=system,
+        user=user,
+        model=model,
+        max_tokens=max_tokens,
+        stream=False,
+    )
+    return str(_registry().complete(provider, request).text)
+
+
+def preferred_provider() -> str:
+    """Return the provider Studio chose for the whole suite."""
+    from epy_export._core._provider_prefs import load
+
+    return load().provider
+
+
+def preferred_model() -> str:
+    """Return the model Studio chose for the whole suite."""
+    from epy_export._core._provider_prefs import load
+
+    return load().model
