@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "epy_agent"
+version = "0.1.0"
+description = "Autonomous agent for the ePy suite: chat, tools and memory."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Proprietary"}
+authors = [{name = "Ing. Angel Navarro-Mora M.Sc."}]
+dependencies = []
+
+[project.optional-dependencies]
+ui = ["PySide6>=6.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
