@@ -51,7 +51,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from math import isfinite
 from typing import Any, cast
@@ -365,7 +365,7 @@ def _retry_after(headers: dict[str, str]) -> float | None:
         return None
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)
-    seconds = (moment - datetime.now(UTC)).total_seconds()
+    seconds = (moment - datetime.now(timezone.utc)).total_seconds()
     return max(seconds, 0.0)
 
 
