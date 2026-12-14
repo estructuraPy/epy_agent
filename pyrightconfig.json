@@ -1,0 +1,22 @@
+{
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "tests",
+    "_archive",
+    "**/__pycache__",
+    "**/.venv",
+    "src/*/epy_suite_connect/_packaging"
+  ],
+  "typeCheckingMode": "basic",
+  "pythonVersion": "3.10",
+  "reportMissingTypeStubs": false,
+  "reportPrivateImportUsage": false,
+  "reportMissingImports": false,
+  "reportUnsupportedDunderAll": false,
+  "reportSelfClsParameterName": false,
+  "reportRedeclaration": false,
+  "reportInvalidTypeForm": false,
+  "reportUnnecessaryTypeIgnoreComment": true
+}
