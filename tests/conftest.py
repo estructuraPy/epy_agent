@@ -107,7 +107,7 @@ class FakeHttp:
 @pytest.fixture
 def http(monkeypatch: pytest.MonkeyPatch) -> FakeHttp:
     """Replace the single HTTP round trip; sleeping is recorded, not done."""
-    from epy_agent._providers import base
+    from epy_agent._assistant._providers import base
 
     fake = FakeHttp()
     monkeypatch.setattr(base, "_http_request", fake)

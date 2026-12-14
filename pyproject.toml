@@ -33,7 +33,7 @@ version = {attr = "epy_agent.__version__"}
 # The catalogs under _config are read at run time; without this a built
 # wheel ships without them and the transport raises FileNotFoundError.
 [tool.setuptools.package-data]
-epy_agent = ["_config/**/*.epyson"]
+epy_agent = ["py.typed", "_config/**/*.epyson"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

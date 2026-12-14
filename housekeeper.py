@@ -11,7 +11,10 @@ Audits (all reported on every run, enforced by ``--strict``):
     root         no forbidden root files or directories
     mirror       tests/ mirrors src/epy_agent/, one test module per module
     kwargs       no ``**kwargs`` in a function signature under src/
-    catalogs     every .epyson parses and its primary key equals its stem
+    layout       package root = __init__.py, py.typed and ONE API module;
+                 exactly the four standard folders; no __main__.py
+    config       _config holds only .epyson named after a declared ``*_id``
+    tests        tests/ holds only mirror folders, conftest and the API test
     skips        no skipped or xfail tests
 """
 
@@ -45,18 +48,33 @@ CACHE_DIRS = {
     ".pyright",
 }
 CACHE_FILES = {".coverage", "coverage.xml"}
-PRIMARY_KEYS = {"_mappings": "mapping_id", "_settings": "config_id"}
+API_MODULE = "_api.py"
+PURPOSE_FOLDER = "_assistant"
+REQUIRED_FOLDERS = frozenset(
+    {"_config", "_core", PURPOSE_FOLDER, "epy_suite_connect"}
+)
+ROOT_FILES = frozenset({"__init__.py", "py.typed", API_MODULE})
 SKIP_MARKERS = ("pytest.mark.skip", "pytest.skip", "pytest.mark.xfail")
 
 
 def _substantive(path: Path) -> bool:
-    """Return whether a module holds code beyond a docstring."""
+    """Return whether a module holds code beyond docstring and re-exports."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     return any(
         not (
-            isinstance(node, ast.Expr)
-            and isinstance(node.value, ast.Constant)
-            and isinstance(node.value.value, str)
+            isinstance(node, (ast.Import, ast.ImportFrom))
+            or (
+                isinstance(node, ast.Expr)
+                and isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str)
+            )
+            or (
+                isinstance(node, ast.Assign)
+                and any(
+                    isinstance(target, ast.Name) and target.id == "__all__"
+                    for target in node.targets
+                )
+            )
         )
         for node in tree.body
     )
@@ -66,9 +84,9 @@ def expected_test(module: Path) -> Path | None:
     """Return the test module that must mirror ``module``, if any."""
     relative = module.relative_to(SRC)
     if module.name == "__init__.py":
-        if not _substantive(module):
-            return None
-        name = relative.parent.name or "init"
+        if relative.parent == Path(".") or not _substantive(module):
+            return None  # the root __init__ only re-exports the API module
+        name = relative.parent.name
         return TESTS / relative.parent / f"test_{name.lstrip('_')}.py"
     return TESTS / relative.parent / f"test_{module.stem.lstrip('_')}.py"
 
@@ -103,21 +121,74 @@ def audit_kwargs() -> list[str]:
     return problems
 
 
-def audit_catalogs() -> list[str]:
-    """Report catalogs that do not parse or whose id differs from the stem."""
+def audit_layout() -> list[str]:
+    """Check the package root, the four folders and the ``__main__`` ban."""
     problems: list[str] = []
-    for path in sorted(SRC.rglob("*.epyson")):
-        relative = path.relative_to(ROOT)
+    folders = {
+        c.name for c in SRC.iterdir() if c.is_dir() and c.name != "__pycache__"
+    }
+    for missing in sorted(REQUIRED_FOLDERS - folders):
+        problems.append(f"required folder {missing}/ is missing")
+    for extra in sorted(folders - REQUIRED_FOLDERS):
+        problems.append(f"folder {extra}/ is not one of the four standard")
+    for child in sorted(SRC.iterdir()):
+        if child.is_file() and child.name not in ROOT_FILES:
+            problems.append(f"loose file at the package root: {child.name}")
+    for name in sorted(ROOT_FILES):
+        if not (SRC / name).is_file():
+            problems.append(f"package root lacks {name}")
+    for main in SRC.rglob("__main__.py"):
+        problems.append(f"{main.relative_to(SRC).as_posix()}: forbidden")
+    return problems
+
+
+def audit_config() -> list[str]:
+    """``_config`` holds only ``.epyson`` files named by a declared id."""
+    problems: list[str] = []
+    config = SRC / "_config"
+    if not config.is_dir():
+        return problems
+    for path in sorted(config.rglob("*")):
+        relative = path.relative_to(config).as_posix()
+        if "__pycache__" in path.parts or path.is_dir():
+            continue
+        if path.suffix != ".epyson":
+            problems.append(f"_config/{relative}: only .epyson allowed")
+            continue
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except ValueError as exc:
-            problems.append(f"{relative}: not valid JSON ({exc})")
+            problems.append(f"_config/{relative}: not valid JSON ({exc})")
             continue
-        key = PRIMARY_KEYS.get(path.parent.name)
-        if key is None:
-            problems.append(f"{relative}: not under a known catalog folder")
-        elif not isinstance(data, dict) or data.get(key) != path.stem:
-            problems.append(f"{relative}: {key} must equal {path.stem!r}")
+        ids = (
+            [
+                value
+                for key, value in data.items()
+                if key.endswith("_id") and isinstance(value, str)
+            ]
+            if isinstance(data, dict)
+            else []
+        )
+        if path.stem not in ids:
+            problems.append(
+                f"_config/{relative}: stem is not a declared '*_id'"
+            )
+    return problems
+
+
+def audit_tests_layout() -> list[str]:
+    """``tests/`` holds only mirror folders, conftest and the API test."""
+    problems: list[str] = []
+    for child in sorted(TESTS.iterdir()):
+        if child.name in {"__pycache__", ".pytest_cache"}:
+            continue
+        if child.is_dir():
+            if child.name not in REQUIRED_FOLDERS:
+                problems.append(
+                    f"tests/{child.name}/ has no src/{PACKAGE}/{child.name}/"
+                )
+        elif child.name not in {f"test{API_MODULE}", "conftest.py"}:
+            problems.append(f"tests/{child.name}: loose test file")
     return problems
 
 
@@ -145,7 +216,9 @@ def findings() -> list[str]:
     audits = (
         ("mirror", audit_mirror),
         ("kwargs", audit_kwargs),
-        ("catalogs", audit_catalogs),
+        ("layout", audit_layout),
+        ("config", audit_config),
+        ("tests", audit_tests_layout),
         ("skips", audit_skips),
     )
     for label, audit in audits:
