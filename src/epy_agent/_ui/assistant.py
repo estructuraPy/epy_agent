@@ -20,12 +20,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from epy_agent import _chat as chat
 from epy_agent._core.assistant import (
     AssistantContext,
     AssistantReply,
     AssistantSession,
 )
-from epy_agent import _chat as chat
 
 __all__ = ["AssistantPanel"]
 
@@ -148,6 +148,7 @@ class AssistantPanel(QWidget):
         language: str = "es",
         parent: QWidget | None = None,
     ) -> None:
+        """Build the panel and load the provider list."""
         super().__init__(parent)
         self._app_id = app_id
         self._profile = profile
@@ -231,11 +232,13 @@ class AssistantPanel(QWidget):
         self._load_providers()
 
 
-    def _tr(self, key: str, **values: object) -> str:
+    def _tr(
+        self, key: str, values: Mapping[str, object] | None = None
+    ) -> str:
         """Translate one panel label into the active language."""
         table = _LABELS.get(self._language, _LABELS["en"])
         text = table.get(key, _LABELS["en"].get(key, key))
-        return text.format(**values) if values else text
+        return text.format_map(values) if values else text
 
     def _retranslate_labels(self) -> None:
         """Apply the active language to the static controls."""
@@ -269,7 +272,7 @@ class AssistantPanel(QWidget):
             providers = chat.list_providers()
         except Exception as exc:  # noqa: BLE001 - shown in the panel
             self._status.setText(
-                self._tr("unavailable", error=str(exc))
+                self._tr("unavailable", {"error": str(exc)})
             )
             self.send_button.setEnabled(False)
             return
@@ -288,7 +291,11 @@ class AssistantPanel(QWidget):
         self._status.setText(self._tr("ready"))
 
     def _provider_changed(self, provider: str) -> None:
+        """Forget the model: it belonged to the previous provider."""
         self.model_box.clear()
+        # clear() drops the items but leaves the typed text of an editable
+        # combo, which the next send would read as the new provider's model.
+        self.model_box.setEditText("")
         if self._session is not None:
             self._session.provider = provider
             self._session.model = ""
@@ -324,7 +331,7 @@ class AssistantPanel(QWidget):
             raw = self._context_provider()
         except Exception as exc:  # noqa: BLE001 - reported here
             self._status.setText(
-                self._tr("context_failed", error=str(exc))
+                self._tr("context_failed", {"error": str(exc)})
             )
             return
         context = AssistantContext(
@@ -417,7 +424,7 @@ class AssistantPanel(QWidget):
             applied = self._apply_callback(self._proposal)
         except Exception as exc:  # noqa: BLE001 - reported here
             self._status.setText(
-                self._tr("apply_failed", error=str(exc))
+                self._tr("apply_failed", {"error": str(exc)})
             )
             return
         if applied:

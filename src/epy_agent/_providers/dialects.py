@@ -43,7 +43,7 @@ from typing import Any, cast
 
 from .._config._loader import require
 from .base import ChatRequest, ChatResponse
-from .errors import ProviderAuthError, ProviderError, ProviderRefusal
+from .errors import ProviderAuthError, ProviderError, ProviderRefusalError
 
 ANTHROPIC_MESSAGES = "anthropic_messages"
 OPENAI_CHAT = "openai_chat"
@@ -354,7 +354,7 @@ def parse_response(
         The parsed completion.
 
     Raises:
-        ProviderRefusal: If the model declined to answer.
+        ProviderRefusalError: If the model declined to answer.
         ProviderError: If the body carries no usable text.
     """
     dialect = _dialect(entry)
@@ -495,7 +495,7 @@ def _parse_anthropic(
         The parsed completion.
 
     Raises:
-        ProviderRefusal: If ``stop_reason`` is ``refusal``. Checked
+        ProviderRefusalError: If ``stop_reason`` is ``refusal``. Checked
             before the content is touched, because a refusal may carry
             partial text that must not be returned as an answer.
         ProviderError: If the body carries no text block.
@@ -506,7 +506,7 @@ def _parse_anthropic(
     if stop_reason == _ANTHROPIC_REFUSAL:
         raw_category = _as_dict(data.get("stop_details")).get("category")
         category = None if raw_category is None else str(raw_category)
-        raise ProviderRefusal(
+        raise ProviderRefusalError(
             f"{title} declined the request "
             f"(category={category!r}). Any content in the response is "
             f"partial and must not be used as an answer.",
@@ -610,7 +610,7 @@ def _parse_openai(
         The parsed completion.
 
     Raises:
-        ProviderRefusal: If the message carries a ``refusal``.
+        ProviderRefusalError: If the message carries a ``refusal``.
         ProviderError: If the body carries no choice or no text.
     """
     pid, title = _ident(entry)
@@ -627,7 +627,7 @@ def _parse_openai(
     finish_reason = first.get("finish_reason")
     refusal = message.get("refusal")
     if refusal:
-        raise ProviderRefusal(
+        raise ProviderRefusalError(
             f"{title} declined the request. Any content in the response "
             f"is partial and must not be used as an answer.",
             provider=pid,
@@ -700,7 +700,7 @@ def _parse_gemini(
         The parsed completion.
 
     Raises:
-        ProviderRefusal: If the prompt was blocked. Gemini reports this
+        ProviderRefusalError: If the prompt was blocked. Gemini reports this
             as ``promptFeedback.blockReason`` with no candidate at all,
             which is the same failure as an Anthropic refusal.
         ProviderError: If the body carries no candidate or no text.
@@ -710,7 +710,7 @@ def _parse_gemini(
     block_reason = _as_dict(data.get("promptFeedback")).get("blockReason")
     if block_reason:
         category = str(block_reason)
-        raise ProviderRefusal(
+        raise ProviderRefusalError(
             f"{title} blocked the request (blockReason={category!r}). "
             f"Any content in the response is partial and must not be "
             f"used as an answer.",

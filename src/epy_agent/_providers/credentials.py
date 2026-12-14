@@ -33,73 +33,11 @@ from .errors import ProviderError
 SERVICE_NAME = "epy_draft"
 """Keyring service name under which every provider key is stored.
 
+Shared with ePy Draft on purpose: one key serves the whole suite.
+
 Stable across releases: changing it orphans every key the user already
 saved, with no error to tell them why the app suddenly asks again.
-
-**It moves, and the keys move with it.** The rule above refuses a
-SILENT change -- one that orphans every key with no error to say
-why. It does not refuse an actual migration, and a rename that
-leaves the credential behind is not a rename; it is a fossil with a
-story attached. See :func:`adopt_legacy_keys`, which copies,
-verifies, and only then deletes.
 """
-
-_LEGACY_SERVICE_NAMES: tuple[str, ...] = ("epy_craft",)
-"""Service names this application stored keys under before.
-
-Empty until a rename lands. Read on the first key lookup after one, and
-emptied again once a release has shipped with the migration in it.
-"""
-
-
-def adopt_legacy_keys() -> list[str]:
-    """Move keys stored under a previous service name, once.
-
-    The docstring on :data:`SERVICE_NAME` refuses a SILENT change -- one
-    that orphans every key with no error to say why. It does not refuse
-    an actual move, and a rename that leaves the credential behind is
-    not a rename, it is a fossil with a story attached.
-
-    Copy, verify, then delete, in that order: deleting before a verified
-    read is how a key is lost for good, and the OS vault has no undo. A
-    provider that already has a key under the new name is skipped, so
-    running this twice cannot overwrite a key entered since.
-
-    Returns:
-        The provider ids whose key was moved, for a message to the user.
-        Empty is the normal answer after the first run.
-    """
-    if not _LEGACY_SERVICE_NAMES:
-        return []
-    try:
-        import keyring
-    except ImportError:
-        return []
-
-    from .registry import list_providers
-
-    moved: list[str] = []
-    for provider_id in list_providers():
-        try:
-            if keyring.get_password(SERVICE_NAME, provider_id):
-                continue
-        except Exception:  # noqa: BLE001 - a locked vault is not a failure
-            continue
-        for legacy in _LEGACY_SERVICE_NAMES:
-            try:
-                secret = keyring.get_password(legacy, provider_id)
-                if not secret:
-                    continue
-                keyring.set_password(SERVICE_NAME, provider_id, secret)
-                # Verified before the delete, never after.
-                if keyring.get_password(SERVICE_NAME, provider_id) != secret:
-                    continue
-                keyring.delete_password(legacy, provider_id)
-                moved.append(provider_id)
-                break
-            except Exception:  # noqa: BLE001 - see above
-                continue
-    return moved
 
 _NO_AUTH_SCHEME = "none"
 
@@ -252,7 +190,7 @@ def _keyring_call(
     except ImportError as exc:
         raise ProviderError(
             "The 'keyring' package is not installed, so stored API keys "
-            "cannot be read. It is a declared dependency of epy_draft; "
+            "cannot be read. It is a declared dependency of epy_agent; "
             "a missing one means a broken install.",
             provider=provider_id,
         ) from exc

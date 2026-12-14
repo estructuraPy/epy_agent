@@ -47,8 +47,8 @@ def _registry() -> Any:
         return importlib.import_module(_REGISTRY)
     except (ImportError, OSError) as exc:
         raise ChatUnavailableError(
-            "epy_draft is not available: the assistant needs its provider "
-            "catalog and credentials."
+            "epy_agent's provider layer is not available: the assistant "
+            "needs its provider catalog and credentials."
         ) from exc
 
 

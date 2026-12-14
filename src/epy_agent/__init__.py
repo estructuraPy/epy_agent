@@ -1,7 +1,7 @@
 """Autonomous agent for the ePy suite."""
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from epy_agent._agent import Agent, Tool, ToolAction
 from epy_agent._chat import (
@@ -14,6 +14,9 @@ from epy_agent._chat import (
     preferred_model,
     preferred_provider,
 )
+
+if TYPE_CHECKING:
+    from epy_agent._ui.assistant import AssistantPanel
 
 __all__ = [
     "Agent",

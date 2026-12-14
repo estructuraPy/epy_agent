@@ -21,8 +21,8 @@ Status codes are classified once
 --------------------------------
 :func:`post_json` and :func:`get_json` raise the typed errors from
 :mod:`epy_draft._core._providers.errors` rather than returning a status
-for each caller to re-interpret. Only ``ProviderRateLimited`` and
-``ProviderUnavailable`` are retried, and the loop honours a
+for each caller to re-interpret. Only ``ProviderRateLimitedError`` and
+``ProviderUnavailableError`` are retried, and the loop honours a
 ``Retry-After`` header over the configured backoff when the provider
 states one.
 
@@ -60,9 +60,9 @@ from .._config._loader import load_settings, require
 from .errors import (
     ProviderAuthError,
     ProviderError,
-    ProviderRateLimited,
+    ProviderRateLimitedError,
     ProviderRequestError,
-    ProviderUnavailable,
+    ProviderUnavailableError,
 )
 
 REDACTED = "[redacted]"
@@ -392,9 +392,9 @@ def _classify(
 
     Raises:
         ProviderAuthError: On 401 and 403.
-        ProviderRateLimited: On 429.
+        ProviderRateLimitedError: On 429.
         ProviderRequestError: On any other 4xx.
-        ProviderUnavailable: On 5xx, including Anthropic's 529.
+        ProviderUnavailableError: On 5xx, including Anthropic's 529.
     """
     if 200 <= status < 300:
         return
@@ -408,7 +408,7 @@ def _classify(
             model=model,
         )
     if status == 429:
-        raise ProviderRateLimited(
+        raise ProviderRateLimitedError(
             summary,
             provider=provider,
             model=model,
@@ -421,7 +421,7 @@ def _classify(
             provider=provider,
             model=model,
         )
-    raise ProviderUnavailable(summary, provider=provider, model=model)
+    raise ProviderUnavailableError(summary, provider=provider, model=model)
 
 
 def _decode(
@@ -478,18 +478,18 @@ def _delay(
         interval every time.
 
     Raises:
-        ProviderRateLimited: When the provider asks to wait longer than
+        ProviderRateLimitedError: When the provider asks to wait longer than
             the ceiling. Waiting is refused rather than trimmed: a
             quota that resets in an hour is not helped by retrying in
             two minutes, and holding the interface for an hour is a
             decision that belongs to whoever is sitting in front of it.
     """
     if (
-        isinstance(failure, ProviderRateLimited)
+        isinstance(failure, ProviderRateLimitedError)
         and failure.retry_after is not None
     ):
         if failure.retry_after > ceiling:
-            raise ProviderRateLimited(
+            raise ProviderRateLimitedError(
                 f"{failure.provider} asked to wait "
                 f"{failure.retry_after:.0f}s before retrying, above the "
                 f"{ceiling:.0f}s ceiling (max_retry_wait_s). Not waiting: "
@@ -559,7 +559,7 @@ def _request_json(
                 connect_timeout_s=connect_timeout_s,
             )
         except (OSError, http.client.HTTPException) as exc:
-            failure = ProviderUnavailable(
+            failure = ProviderUnavailableError(
                 f"{provider} failed in transport "
                 f"({type(exc).__name__}: {exc}).",
                 provider=provider,
@@ -576,7 +576,7 @@ def _request_json(
                     error_chars=error_chars,
                     redact=redact,
                 )
-            except (ProviderRateLimited, ProviderUnavailable) as exc:
+            except (ProviderRateLimitedError, ProviderUnavailableError) as exc:
                 failure = exc
             else:
                 return _decode(raw, provider=provider, model=model)

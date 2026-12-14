@@ -60,7 +60,7 @@ class ProviderAuthError(ProviderError):
     """
 
 
-class ProviderRateLimited(ProviderError):
+class ProviderRateLimitedError(ProviderError):
     """The provider asked the caller to slow down (HTTP 429).
 
     Attributes:
@@ -92,7 +92,7 @@ class ProviderRateLimited(ProviderError):
         self.retry_after = retry_after
 
 
-class ProviderUnavailable(ProviderError):
+class ProviderUnavailableError(ProviderError):
     """The provider could not be reached, or failed on its own side.
 
     Covers network-level failures (DNS, refused connection, TLS, socket
@@ -113,7 +113,7 @@ class ProviderRequestError(ProviderError):
     """
 
 
-class ProviderRefusal(ProviderError):
+class ProviderRefusalError(ProviderError):
     """The model declined to answer.
 
     This is a successful HTTP round trip whose content must not be used:

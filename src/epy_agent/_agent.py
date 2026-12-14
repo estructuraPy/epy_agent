@@ -42,7 +42,7 @@ def _parse_action(text: str) -> ToolAction | None:
         text = re.sub(r"\n?```$", "", text).strip()
     try:
         data = json.loads(text)
-    except (TypeError, ValueError):
+    except ValueError:
         return None
     if not isinstance(data, dict) or "tool" not in data:
         return None
