@@ -1,6 +1,7 @@
 """Autonomous agent for the ePy suite."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from epy_agent._agent import Agent, Tool, ToolAction
 from epy_agent._chat import (
@@ -33,6 +34,7 @@ __all__ = [
     "preferred_provider",
 ]
 __version__ = "0.2.0"
+"""Single source of the package version; ``pyproject.toml`` reads it."""
 
 
 def chat_completion(
@@ -62,11 +64,38 @@ def chat_completion(
     return complete_turn
 
 
-def create_panel(**kwargs: object) -> object:
-    """Open the assistant panel (requires the ``ui`` extra)."""
+def create_panel(
+    *,
+    app_id: str,
+    profile: str,
+    context_provider: Callable[[], Mapping[str, Any]],
+    apply_callback: Callable[[str], bool] | None = None,
+    language: str = "es",
+    parent: Any = None,
+) -> object:
+    """Open the assistant panel (requires the ``ui`` extra).
+
+    Args:
+        app_id: Identifier of the host application.
+        profile: Assistant profile id.
+        context_provider: Returns the active document context.
+        apply_callback: Applies a proposed replacement; ``None`` hides it.
+        language: Interface language.
+        parent: Optional Qt parent widget.
+
+    Returns:
+        The assistant panel widget.
+    """
     from epy_agent._ui.assistant import AssistantPanel
 
-    return AssistantPanel(**kwargs)
+    return AssistantPanel(
+        app_id=app_id,
+        profile=profile,
+        context_provider=context_provider,
+        apply_callback=apply_callback,
+        language=language,
+        parent=parent,
+    )
 
 
 def __getattr__(name: str) -> object:

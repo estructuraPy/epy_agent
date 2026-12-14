@@ -5,8 +5,9 @@ the document, the current selection and the application profile, and it
 either answers a question or proposes a replacement text. It never
 writes to the document: the caller shows the proposal and decides.
 
-The model transport is reached through ``epy_studio_connect.chat``, so a
-consumer never imports a provider or sees a credential.
+Consumers reach this module only through their ``epy_suite_connect``
+assistant door, so a consumer never imports a provider or sees a
+credential.
 """
 
 from __future__ import annotations

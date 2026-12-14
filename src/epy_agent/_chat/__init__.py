@@ -3,7 +3,7 @@
 Consumers never import the provider layer themselves. They ask this
 module for the configured providers, resolve the model when none was
 named, and send one completion request. The provider catalog,
-credentials and dialects remain owned by epy_draft.
+credentials and dialects are bundled in this package.
 """
 
 from __future__ import annotations

@@ -1,0 +1,15 @@
+{
+  "config_id": "provider_transport",
+  "version": "1.0.0",
+  "audit_status": "n_a",
+  "audit_notes": "Application policy of the provider transport (timeouts, retries, error-body bound): house settings, no engineering magnitude. Values taken from epy_draft's provider_transport catalog, where they were measured.",
+  "references": {"entries": []},
+  "description": "epy_agent application policy: provider transport.",
+  "timeout_s": 900,
+  "retry_attempts": 3,
+  "retry_backoff_s": 5,
+  "connect_timeout_s": 30,
+  "error_body_chars": 600,
+  "max_retry_wait_s": 120,
+  "_note": "timeout_s 900 is measured, not guessed: a legitimate long generation must be allowed to hold the socket open, and a 32k non-streamed reply died in transport with IncompleteRead on a shorter budget. retry_attempts counts TOTAL attempts, so 3 means one send and two retries; retry_backoff_s is the base of the wait between them. connect_timeout_s is separate from timeout_s on purpose: a local server that is not running must fail in seconds, so the transport connects under the short timeout and re-arms the socket with the long one. error_body_chars bounds how much of a provider's error body is quoted into the exception message, because a gateway 502 answers with a whole HTML page. max_retry_wait_s is the ceiling on a provider-stated Retry-After: above it the transport does not wait, it fails naming what was asked, because a wait that long is the user's decision to make, not the server's."
+}

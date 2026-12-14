@@ -364,7 +364,7 @@ def _retry_after(headers: dict[str, str]) -> float | None:
     except (TypeError, ValueError):
         return None
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=UTC)
+        moment = moment.replace(tzinfo=timezone.utc)
     seconds = (moment - datetime.now(timezone.utc)).total_seconds()
     return max(seconds, 0.0)
 
