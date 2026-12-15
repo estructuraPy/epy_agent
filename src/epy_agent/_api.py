@@ -59,12 +59,9 @@ def chat_completion(
     chosen = provider or preferred_provider()
     chosen_model = model or preferred_model()
 
-    def complete_turn(
-        messages: list[dict[str, str]], system: str
-    ) -> str:
+    def complete_turn(messages: list[dict[str, str]], system: str) -> str:
         transcript = "\n".join(
-            f"{row.get('role', '')}: {row.get('content', '')}"
-            for row in messages
+            f"{row['role']}: {row['content']}" for row in messages
         )
         return complete(chosen, chosen_model, system, transcript)
 

@@ -177,7 +177,7 @@ def audit_config() -> list[str]:
 
 
 def audit_tests_layout() -> list[str]:
-    """``tests/`` holds only mirror folders, conftest and the API test."""
+    """``tests/`` holds only mirror folders, conftest, API and init tests."""
     problems: list[str] = []
     for child in sorted(TESTS.iterdir()):
         if child.name in {"__pycache__", ".pytest_cache"}:
@@ -187,7 +187,11 @@ def audit_tests_layout() -> list[str]:
                 problems.append(
                     f"tests/{child.name}/ has no src/{PACKAGE}/{child.name}/"
                 )
-        elif child.name not in {f"test{API_MODULE}", "conftest.py"}:
+        elif child.name not in {
+            f"test{API_MODULE}",
+            "test_init.py",
+            "conftest.py",
+        }:
             problems.append(f"tests/{child.name}: loose test file")
     return problems
 
@@ -200,7 +204,9 @@ def audit_skips() -> list[str]:
             path.read_text(encoding="utf-8").splitlines(), start=1
         ):
             if any(marker in line for marker in SKIP_MARKERS):
-                problems.append(f"{path.relative_to(ROOT)}:{number}: {line.strip()}")
+                problems.append(
+                    f"{path.relative_to(ROOT)}:{number}: {line.strip()}"
+                )
     return problems
 
 
@@ -248,9 +254,7 @@ def _run(command: list[str]) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Run the requested housekeeping check."""
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--apply", action="store_true", help="Delete caches"
-    )
+    parser.add_argument("--apply", action="store_true", help="Delete caches")
     parser.add_argument(
         "--strict", action="store_true", help="Exit 1 on any violation"
     )

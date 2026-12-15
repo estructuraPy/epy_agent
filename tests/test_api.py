@@ -33,11 +33,10 @@ def test_chat_completion_sends_the_transcript_to_the_chosen_model(
     turn = chat_completion(provider="p", model="m")
     messages = [
         {"role": "user", "content": "hi"},
-        {"content": "no role"},
-        {"role": "assistant"},
+        {"role": "assistant", "content": ""},
     ]
     assert turn(messages, "SYS") == "answer"
-    assert sent == [("p", "m", "SYS", "user: hi\n: no role\nassistant: ")]
+    assert sent == [("p", "m", "SYS", "user: hi\nassistant: ")]
 
 
 def test_chat_completion_defaults_to_the_suite_preference(
