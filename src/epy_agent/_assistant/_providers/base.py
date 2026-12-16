@@ -127,6 +127,11 @@ class ChatResponse:
         stop_reason: The provider's own stop or finish reason.
         raw: The decoded response body, kept so a caller can inspect
             fields no dialect parser promotes.
+        cache_read_tokens: Prompt tokens served from the provider's
+            prompt cache, or ``None`` when the provider does not report
+            them (never a stand-in for zero).
+        cache_write_tokens: Prompt tokens written to the cache by this
+            request, under the same rule; only Anthropic reports it.
     """
 
     text: str
@@ -135,6 +140,8 @@ class ChatResponse:
     tokens_out: int | None
     stop_reason: str | None
     raw: dict[str, Any]
+    cache_read_tokens: int | None = None
+    cache_write_tokens: int | None = None
 
 
 class _SplitTimeoutHTTPConnection(http.client.HTTPConnection):

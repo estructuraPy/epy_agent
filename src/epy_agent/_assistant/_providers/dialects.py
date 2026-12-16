@@ -568,6 +568,8 @@ def _parse_anthropic(
         model=model,
         tokens_in=_as_int(usage.get("input_tokens")),
         tokens_out=_as_int(usage.get("output_tokens")),
+        cache_read_tokens=_as_int(usage.get("cache_read_input_tokens")),
+        cache_write_tokens=_as_int(usage.get("cache_creation_input_tokens")),
         stop_reason=None if stop_reason is None else str(stop_reason),
         raw=data,
     )
@@ -678,6 +680,9 @@ def _parse_openai(
         model=model,
         tokens_in=_as_int(usage.get("prompt_tokens")),
         tokens_out=_as_int(usage.get("completion_tokens")),
+        cache_read_tokens=_as_int(
+            _as_dict(usage.get("prompt_tokens_details")).get("cached_tokens")
+        ),
         stop_reason=None if finish_reason is None else str(finish_reason),
         raw=data,
     )
@@ -770,6 +775,7 @@ def _parse_gemini(
         model=model,
         tokens_in=_as_int(usage.get("promptTokenCount")),
         tokens_out=_as_int(usage.get("candidatesTokenCount")),
+        cache_read_tokens=_as_int(usage.get("cachedContentTokenCount")),
         stop_reason=None if finish_reason is None else str(finish_reason),
         raw=data,
     )

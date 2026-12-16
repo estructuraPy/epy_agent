@@ -432,3 +432,65 @@ def test_the_catalog_ids_are_stable_dialect_names() -> None:
         "gemini_generate",
         "ollama_chat",
     } == dialects.DIALECTS
+
+
+def _answer_for(provider: str, usage: dict[str, Any]) -> dict[str, Any]:
+    if provider == "anthropic":
+        return {"content": [{"type": "text", "text": "x"}], "usage": usage}
+    if provider == "openai":
+        return {
+            "choices": [
+                {"message": {"content": "x"}, "finish_reason": "stop"}
+            ],
+            "usage": usage,
+        }
+    if provider == "google":
+        return {
+            "candidates": [
+                {"content": {"parts": [{"text": "x"}]}, "finishReason": "STOP"}
+            ],
+            "usageMetadata": usage,
+        }
+    return {"message": {"content": "x"}, **usage}
+
+
+def test_anthropic_reports_cache_reads_and_writes() -> None:
+    data = _answer_for(
+        "anthropic",
+        {
+            "input_tokens": 9,
+            "cache_read_input_tokens": 1200,
+            "cache_creation_input_tokens": 0,
+        },
+    )
+    reply = dialects.parse_response(
+        get_provider("anthropic"), _request(), data
+    )
+    assert (reply.cache_read_tokens, reply.cache_write_tokens) == (1200, 0)
+
+
+def test_openai_reports_cached_prompt_tokens_and_no_writes() -> None:
+    data = _answer_for(
+        "openai", {"prompt_tokens_details": {"cached_tokens": 640}}
+    )
+    reply = dialects.parse_response(get_provider("openai"), _request(), data)
+    assert (reply.cache_read_tokens, reply.cache_write_tokens) == (640, None)
+
+
+def test_gemini_reports_cached_content_tokens() -> None:
+    data = _answer_for("google", {"cachedContentTokenCount": 77})
+    reply = dialects.parse_response(get_provider("google"), _request(), data)
+    assert (reply.cache_read_tokens, reply.cache_write_tokens) == (77, None)
+
+
+@pytest.mark.parametrize(
+    "provider", ["anthropic", "openai", "google", "ollama"]
+)
+def test_an_unreported_cache_is_none_never_zero(provider: str) -> None:
+    reply = dialects.parse_response(
+        get_provider(provider), _request(), _answer_for(provider, {})
+    )
+    assert (reply.cache_read_tokens, reply.cache_write_tokens) == (
+        None,
+        None,
+    )
