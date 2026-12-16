@@ -7,6 +7,7 @@ import pytest
 from epy_agent._assistant import _chat as chat
 from epy_agent._assistant._session.assistant import (
     MAX_CONTEXT_CHARS,
+    MAX_HISTORY_CHARS,
     MAX_HISTORY_TURNS,
     AssistantContext,
     AssistantSession,
@@ -17,7 +18,7 @@ class _Calls:
     """Record what the session sends and answer with a fixed text."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch, answer: str) -> None:
-        self.sent: list[tuple[str, str, str, str, int]] = []
+        self.sent: list[tuple[str, str, str, str, int, str]] = []
         self.default = "picked"
 
         def complete(
@@ -27,8 +28,11 @@ class _Calls:
             user: str,
             *,
             max_tokens: int,
+            context: str,
         ) -> str:
-            self.sent.append((provider, model, system, user, max_tokens))
+            self.sent.append(
+                (provider, model, system, user, max_tokens, context)
+            )
             return answer
 
         monkeypatch.setattr(chat, "complete", complete)
@@ -96,7 +100,7 @@ def test_without_any_model_the_session_refuses(
     assert calls.sent == []
 
 
-def test_the_system_prompt_follows_the_language_and_the_mode(
+def test_the_system_prompt_is_identical_whatever_the_turn(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     calls = _Calls(monkeypatch, "x")
@@ -105,14 +109,47 @@ def test_the_system_prompt_follows_the_language_and_the_mode(
     session.reply(
         "b", AssistantContext(app_id="a", language="en"), edit_mode=True
     )
-    spanish, english = calls.sent[0][2], calls.sent[1][2]
-    assert "epy_reports" in spanish
-    assert "Answer in Spanish." in spanish
-    assert "Answer in English." in english
-    assert spanish.endswith("PROFILE")
-    assert "Return ONLY the revised text" not in spanish
-    assert "PROFILE" in english
-    assert english.endswith("no Markdown code fence.")
+    assert calls.sent[0][2] == calls.sent[1][2]
+    assert "epy_reports" in calls.sent[0][2]
+    assert calls.sent[0][2].endswith("PROFILE")
+
+
+def test_the_language_and_the_mode_travel_in_the_changing_tail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch, "x")
+    session = _session(model="m")
+    session.reply("a", AssistantContext(app_id="a", language="es"))
+    session.reply(
+        "b", AssistantContext(app_id="a", language="en"), edit_mode=True
+    )
+    assert "ANSWER LANGUAGE: Spanish" in calls.sent[0][3]
+    assert "Return ONLY" not in calls.sent[0][3]
+    assert "ANSWER LANGUAGE: English" in calls.sent[1][3]
+    assert "return ONLY the revised text" in calls.sent[1][3]
+
+
+def test_the_stable_context_is_sent_apart_and_is_identical_between_turns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch, "second")
+    session = _session(model="m")
+    base = AssistantContext(
+        app_id="a",
+        title="Title",
+        document="D" * (MAX_CONTEXT_CHARS + 50),
+        notes="NOTE",
+    )
+    session.reply("one", base)
+    changed = AssistantContext(**{**base.__dict__, "selection": "S"})
+    session.reply("two", changed)
+    first, second = calls.sent[0][5], calls.sent[1][5]
+    assert first == second
+    assert "DOCUMENT: Title" in first
+    assert "D" * MAX_CONTEXT_CHARS in first
+    assert "D" * (MAX_CONTEXT_CHARS + 1) not in first
+    assert "PROJECT NOTES:\nNOTE" in first
+    assert "DOCUMENT" not in calls.sent[1][3]
 
 
 def test_the_user_prompt_carries_only_what_is_present(
@@ -120,33 +157,75 @@ def test_the_user_prompt_carries_only_what_is_present(
 ) -> None:
     calls = _Calls(monkeypatch, "x")
     _session(model="m").reply("ask", AssistantContext(app_id="a"))
-    assert calls.sent[0][3] == (
-        "APPLICATION: a\n\nDOCUMENT: (untitled)\n\nREQUEST:\nask"
-    )
+    assert calls.sent[0][3] == "ANSWER LANGUAGE: Spanish\n\nREQUEST:\nask"
+    assert calls.sent[0][5] == "APPLICATION: a\n\nDOCUMENT: (untitled)"
 
 
-def test_the_user_prompt_carries_the_document_and_the_history(
+def test_the_user_prompt_carries_the_selection_and_the_history(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     calls = _Calls(monkeypatch, "second")
     session = _session(model="m")
-    context = AssistantContext(
-        app_id="a",
-        title="Title",
-        document="D" * (MAX_CONTEXT_CHARS + 50),
-        selection="SEL",
-        notes="NOTE",
-    )
+    context = AssistantContext(app_id="a", selection="SEL")
     session.reply("one", context)
     session.reply("two", context)
     user = calls.sent[1][3]
-    assert "DOCUMENT: Title" in user
-    assert "D" * MAX_CONTEXT_CHARS in user
-    assert "D" * (MAX_CONTEXT_CHARS + 1) not in user
     assert "CURRENT SELECTION:\nSEL" in user
-    assert "PROJECT NOTES:\nNOTE" in user
     assert "RECENT CONVERSATION:\nUSER: one\n\nASSISTANT: second" in user
     assert user.endswith("REQUEST:\ntwo")
+
+
+def test_the_history_is_bounded_in_characters_newest_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch, "A" * (MAX_HISTORY_CHARS * 2))
+    session = _session(model="m")
+    context = AssistantContext(app_id="a")
+    session.reply("old", context)
+    session.reply("new", context)
+    history = calls.sent[1][3].split("REQUEST:")[0]
+    assert len(history) < MAX_HISTORY_CHARS + 500
+    assert "A" * (MAX_HISTORY_CHARS + 1) not in history
+    assert "USER: old" not in history
+
+
+def test_the_provider_default_is_asked_once_per_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch, "x")
+    asked: list[str] = []
+
+    def default(provider: str) -> str:
+        asked.append(provider)
+        return "picked"
+
+    monkeypatch.setattr(chat, "default_model", default)
+    session = _session()
+    context = AssistantContext(app_id="a")
+    session.reply("a", context)
+    session.reply("b", context)
+    assert asked == ["p"]
+    session.provider = "q"
+    session.reply("c", context)
+    assert asked == ["p", "q"]
+    assert [row[1] for row in calls.sent] == ["picked"] * 3
+
+
+def test_the_declared_steps_reach_the_prompt_as_a_guide(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch, "x")
+    context = AssistantContext(
+        app_id="a",
+        steps=(("Intake", "Read the message"), ("Draft", "Write it")),
+        stages=((0, "Understand"), (1, "Answer")),
+        current_step=1,
+    )
+    _session(model="m").reply("help", context)
+    user = calls.sent[0][3]
+    assert "CURRENT STEP 2 of 2: Draft" in user
+    assert "NEXT ACTION: none" in user
+    assert "WORKFLOW GUIDE" in calls.sent[0][2]
 
 
 def test_only_the_recent_turns_are_rendered_back(

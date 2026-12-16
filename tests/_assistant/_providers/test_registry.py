@@ -119,7 +119,7 @@ def test_a_completion_runs_through_its_dialect(
     assert reply.text == "done"
     assert sent["url"] == "https://api.anthropic.com/v1/messages"
     assert sent["headers"]["x-api-key"] == "sk-ant"
-    assert sent["body"]["system"] == "SYS"
+    assert sent["body"]["system"][0]["text"] == "SYS"
     assert "temperature" not in sent["body"]
 
 

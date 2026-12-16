@@ -80,6 +80,11 @@ class ChatRequest:
             Anthropic and Gemini, a leading ``role="system"`` message
             for the OpenAI-compatible dialects.
         user: The input document, which becomes the user turn.
+        context: Stable material that precedes ``user`` and repeats
+            unchanged across the turns of one conversation (the active
+            document). Providers that declare ``prompt_cache`` mark it
+            cacheable so a later turn pays a fraction of its input
+            cost; the others receive it joined before ``user``.
         model: Model id. Never defaulted here -- a provider whose
             catalog seed is empty, because a local server serves
             whatever the user pulled, has no id to fall back on.
@@ -104,6 +109,7 @@ class ChatRequest:
     max_tokens: int
     stream: bool
     temperature: float | None = None
+    context: str = ""
 
 
 @dataclass(frozen=True)

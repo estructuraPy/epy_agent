@@ -86,13 +86,50 @@ def test_anthropic_body_has_a_top_level_system_and_no_rejected_params() -> (
     body = dialects.build_payload(
         get_provider("anthropic"), _request(temperature=0.5)
     )
+    marker = {"cache_control": {"type": "ephemeral"}}
     assert body == {
         "model": "the-model",
         "max_tokens": 321,
-        "system": "SYS",
-        "messages": [{"role": "user", "content": "USER"}],
+        "system": [{"type": "text", "text": "SYS", **marker}],
+        "messages": [
+            {"role": "user", "content": [{"type": "text", "text": "USER"}]}
+        ],
         "stream": False,
     }
+
+
+def test_anthropic_caches_the_system_and_the_stable_context_only() -> None:
+    body = dialects.build_payload(
+        get_provider("anthropic"), _request(context="DOC")
+    )
+    marker = {"cache_control": {"type": "ephemeral"}}
+    assert body["messages"][0]["content"] == [
+        {"type": "text", "text": "DOC", **marker},
+        {"type": "text", "text": "USER"},
+    ]
+
+
+def test_a_catalog_without_prompt_cache_sends_no_marker() -> None:
+    entry = {
+        k: v
+        for k, v in get_provider("anthropic").items()
+        if k != "prompt_cache"
+    }
+    body = dialects.build_payload(entry, _request(context="DOC"))
+    assert body["system"] == "SYS"
+    assert body["messages"] == [{"role": "user", "content": "DOC\n\nUSER"}]
+    plain = dialects.build_payload(entry, _request())
+    assert plain["messages"] == [{"role": "user", "content": "USER"}]
+
+
+@pytest.mark.parametrize("provider", ["openai", "google", "ollama"])
+def test_other_dialects_join_the_context_before_the_request(
+    provider: str,
+) -> None:
+    body = dialects.build_payload(
+        get_provider(provider), _request(context="DOC")
+    )
+    assert "DOC\\n\\nUSER" in str(body)
 
 
 def test_openai_body_has_a_system_message_and_a_top_level_temperature() -> (

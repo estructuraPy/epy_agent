@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
+from epy_agent._assistant._providers.errors import ProviderError
 from epy_agent.epy_suite_connect import preferred_model, preferred_provider
 
 __all__ = [
@@ -73,7 +74,7 @@ def default_model(provider: str) -> str:
     """
     try:
         models = list_models(provider)
-    except Exception:  # noqa: BLE001 - the caller reports the send failure
+    except (ProviderError, ChatUnavailableError):
         return ""
     return models[0] if models else ""
 
@@ -85,12 +86,19 @@ def complete(
     user: str,
     *,
     max_tokens: int = DEFAULT_MAX_TOKENS,
+    context: str = "",
 ) -> str:
-    """Run one non-streaming completion through epy_draft's registry."""
+    """Run one non-streaming completion through epy_draft's registry.
+
+    ``context`` is the stable prefix of the user turn (the active
+    document); a provider that declares prompt caching reads it from the
+    cache on later turns.
+    """
     base = importlib.import_module(_BASE)
     request = base.ChatRequest(
         system=system,
         user=user,
+        context=context,
         model=model,
         max_tokens=max_tokens,
         stream=False,

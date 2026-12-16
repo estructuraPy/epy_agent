@@ -4,14 +4,26 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
+
+from epy_agent._assistant._session.guide import (
+    Stage,
+    Step,
+    render_workflow,
+)
 
 __all__ = ["Agent", "Tool", "ToolAction"]
 
 Complete = Callable[[list[dict[str, str]], str], str]
 Handler = Callable[..., Any]
+
+MAX_TOOL_RESULT_CHARS = 4_000
+"""How much of one tool result is kept in memory and sent back.
+
+Memory is replayed on every step, so an unbounded result (a table, a
+file) would be paid again at each later step of the same run."""
 
 
 @dataclass(frozen=True)
@@ -66,6 +78,34 @@ class Agent:
         self._memory: list[dict[str, str]] = []
         self._tools: dict[str, Tool] = {}
         self._memory_limit = memory_limit
+        self._steps: tuple[Step, ...] = ()
+        self._stages: tuple[Stage, ...] = ()
+        self._current = 0
+
+    def set_workflow(
+        self,
+        steps: Sequence[Step],
+        stages: Sequence[Stage] = (),
+        current: int = 0,
+    ) -> None:
+        """Receive the steps an application declares and guide along them.
+
+        Nothing is built in: the agent guides only the steps it is
+        given, and refuses an empty list or an index outside it.
+        """
+        render_workflow(steps, stages, current)
+        self._steps = tuple(steps)
+        self._stages = tuple(stages)
+        self._current = current
+
+    def go_to_step(self, current: int) -> None:
+        """Move the guidance to another declared step."""
+        render_workflow(self._steps, self._stages, current)
+        self._current = current
+
+    def current_step(self) -> int:
+        """Return the zero-based index of the step being guided."""
+        return self._current
 
     def register_tool(
         self, name: str, handler: Handler, description: str = ""
@@ -90,6 +130,15 @@ class Agent:
         ]
         for tool in self._tools.values():
             lines.append(f"- {tool.name}: {tool.description}")
+        if self._steps:
+            lines.append(
+                "Guide the user step by step along the workflow below: "
+                "say the current step and the one next action; never "
+                "invent or skip a step."
+            )
+            lines.append(
+                render_workflow(self._steps, self._stages, self._current)
+            )
         return "\n".join(lines)
 
     def _trim(self) -> None:
@@ -124,7 +173,11 @@ class Agent:
                     result = f"tool failed: {exc}"
             self._memory.append({"role": "assistant", "content": raw})
             self._memory.append(
-                {"role": "tool", "name": action.name, "content": str(result)}
+                {
+                    "role": "tool",
+                    "name": action.name,
+                    "content": str(result)[:MAX_TOOL_RESULT_CHARS],
+                }
             )
             self._trim()
         final = self._complete(self._memory, self._system())

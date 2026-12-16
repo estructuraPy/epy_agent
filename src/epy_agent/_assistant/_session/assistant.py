@@ -15,12 +15,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from epy_agent._assistant import _chat as chat
+from epy_agent._assistant._session.guide import Stage, Step, render_workflow
 
 __all__ = [
     "AssistantContext",
     "AssistantReply",
     "AssistantSession",
     "MAX_CONTEXT_CHARS",
+    "MAX_HISTORY_CHARS",
     "MAX_HISTORY_TURNS",
 ]
 
@@ -29,6 +31,13 @@ MAX_CONTEXT_CHARS = 16_000
 
 MAX_HISTORY_TURNS = 12
 """How many previous turns are rendered back to the model."""
+
+
+MAX_HISTORY_CHARS = 6_000
+"""How many characters of previous turns are rendered back, newest first.
+
+Each turn is also cut to this bound, so one long answer (for example a
+whole proposed rewrite) cannot crowd out the rest of the history."""
 
 
 @dataclass(frozen=True)
@@ -41,6 +50,9 @@ class AssistantContext:
     selection: str = ""
     language: str = "es"
     notes: str = ""
+    steps: tuple[Step, ...] = ()
+    stages: tuple[Stage, ...] = ()
+    current_step: int = 0
 
 
 @dataclass(frozen=True)
@@ -63,6 +75,9 @@ class AssistantSession:
     model: str = ""
     max_tokens: int = 1500
     history: list[tuple[str, str]] = field(default_factory=list)
+    _resolved: tuple[str, str] | None = field(
+        default=None, init=False, repr=False
+    )
 
     def reply(
         self,
@@ -77,7 +92,7 @@ class AssistantSession:
             raise ValueError("the assistant message is empty.")
         model = self.model.strip()
         if not model:
-            model = chat.default_model(self.provider)
+            model = self._provider_default()
         if not model:
             raise ValueError(
                 "the provider has no model selected; choose one in the "
@@ -86,9 +101,10 @@ class AssistantSession:
         answer = chat.complete(
             self.provider,
             model,
-            self._system(context, edit_mode=edit_mode),
-            self._user(text, context),
+            self._system(),
+            self._user(text, context, edit_mode=edit_mode),
             max_tokens=self.max_tokens,
+            context=self._stable(context),
         )
         self.history.append(("user", text))
         self.history.append(("assistant", answer))
@@ -99,43 +115,88 @@ class AssistantSession:
             model=model,
         )
 
-    def _system(self, context: AssistantContext, *, edit_mode: bool) -> str:
-        language = "Spanish" if context.language == "es" else "English"
+    def _provider_default(self) -> str:
+        """Return the provider's default model, asked once per provider.
+
+        The lookup is a network call; repeating it on every turn of a
+        conversation is wasted latency. An empty answer is not kept, so
+        a provider that was unreachable is asked again.
+        """
+        if self._resolved and self._resolved[0] == self.provider:
+            return self._resolved[1]
+        model = chat.default_model(self.provider)
+        if model:
+            self._resolved = (self.provider, model)
+        return model
+
+    def _system(self) -> str:
+        """Return the system prompt: identical on every turn.
+
+        Nothing that changes between turns (language, edit mode, the
+        current workflow step) is written here, so a provider that
+        caches the prefix keeps hitting it.
+        """
         rules = (
             f"You are the writing assistant of {self.app_id}. "
             "Work only on the active document and the material given. "
             "Never invent sources, measurements, prices, dates or "
             "citations. Preserve the document's technical meaning and "
             "the conventions of its format. "
-            f"Answer in {language}."
+            "Answer in the language named in the request. "
+            "When a WORKFLOW GUIDE block is given, state which step the "
+            "user is on and the one next action, follow only the steps "
+            "it declares and never invent or skip one."
         )
-        if edit_mode:
-            return "\n\n".join(
-                (
-                    rules,
-                    self.profile,
-                    "Return ONLY the revised text that should replace the "
-                    "current selection. No preamble, no explanation and no "
-                    "Markdown code fence.",
-                )
-            )
         return "\n\n".join((rules, self.profile))
 
-    def _user(self, message: str, context: AssistantContext) -> str:
+    @staticmethod
+    def _stable(context: AssistantContext) -> str:
+        """Return the part of the turn that repeats between turns."""
         document = context.document[:MAX_CONTEXT_CHARS]
-        selection = context.selection[:MAX_CONTEXT_CHARS]
         blocks = [
             f"APPLICATION: {context.app_id}",
             f"DOCUMENT: {context.title or '(untitled)'}",
             f"DOCUMENT TEXT:\n{document}" if document else "",
-            f"CURRENT SELECTION:\n{selection}" if selection else "",
             f"PROJECT NOTES:\n{context.notes}" if context.notes else "",
-            "RECENT CONVERSATION:\n"
-            + "\n\n".join(
-                f"{role.upper()}: {value}"
-                for role, value in self.history[-MAX_HISTORY_TURNS:]
+        ]
+        return "\n\n".join(block for block in blocks if block)
+
+    def _history(self) -> str:
+        """Render the newest turns that fit the history budget."""
+        kept: list[str] = []
+        used = 0
+        for role, value in reversed(self.history[-MAX_HISTORY_TURNS:]):
+            row = f"{role.upper()}: {value[:MAX_HISTORY_CHARS]}"
+            if used + len(row) > MAX_HISTORY_CHARS:
+                break
+            kept.append(row)
+            used += len(row)
+        return "\n\n".join(reversed(kept))
+
+    def _user(
+        self,
+        message: str,
+        context: AssistantContext,
+        *,
+        edit_mode: bool,
+    ) -> str:
+        """Return the changing part of the turn."""
+        language = "Spanish" if context.language == "es" else "English"
+        selection = context.selection[:MAX_CONTEXT_CHARS]
+        history = self._history()
+        blocks = [
+            f"ANSWER LANGUAGE: {language}",
+            render_workflow(
+                context.steps, context.stages, context.current_step
             )
-            if self.history
+            if context.steps
+            else "",
+            f"CURRENT SELECTION:\n{selection}" if selection else "",
+            f"RECENT CONVERSATION:\n{history}" if history else "",
+            "MODE: return ONLY the revised text that should replace the "
+            "current selection. No preamble, no explanation and no "
+            "Markdown code fence."
+            if edit_mode
             else "",
             f"REQUEST:\n{message}",
         ]

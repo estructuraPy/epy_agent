@@ -45,7 +45,7 @@ class _Backend:
         self.answer: str | Exception = "the answer"
         self.preferred = ("beta", "pref-model")
         self.default = "default-model"
-        self.sent: list[tuple[str, str, str, str]] = []
+        self.sent: list[tuple[str, str, str, str, str]] = []
         monkeypatch.setattr(chat, "list_providers", self._providers)
         monkeypatch.setattr(
             chat, "preferred_provider", lambda: self.preferred[0]
@@ -62,9 +62,16 @@ class _Backend:
         return self.providers
 
     def _complete(
-        self, provider: str, model: str, system: str, user: str, **_: int
+        self,
+        provider: str,
+        model: str,
+        system: str,
+        user: str,
+        *,
+        context: str,
+        **_: int,
     ) -> str:
-        self.sent.append((provider, model, system, user))
+        self.sent.append((provider, model, system, user, context))
         if isinstance(self.answer, Exception):
             raise self.answer
         return self.answer
@@ -252,12 +259,12 @@ def test_a_message_round_trips_through_the_worker_thread(
 ) -> None:
     panel = _panel(app)
     _send(panel, "  hello  ")
-    provider, model, system, user = backend.sent[0]
+    provider, model, system, user, stable = backend.sent[0]
     assert (provider, model) == ("beta", "pref-model")
     assert "epy_test" in system
-    assert "DOCUMENT: T" in user
+    assert "DOCUMENT: T" in stable
     assert "CURRENT SELECTION:\nold line" in user
-    assert "PROJECT NOTES:\nN" in user
+    assert "PROJECT NOTES:\nN" in stable
     text = panel.transcript.toPlainText()
     assert "You: hello" in text
     assert "Assistant: the answer" in text
@@ -343,7 +350,7 @@ def test_a_context_without_fields_still_builds_a_context(
 ) -> None:
     panel = _panel(app, context=dict)
     _send(panel, "hi")
-    assert "DOCUMENT: (untitled)" in backend.sent[0][3]
+    assert "DOCUMENT: (untitled)" in backend.sent[0][4]
 
 
 def test_a_wrong_kind_of_answer_is_refused(
@@ -394,7 +401,7 @@ def test_a_proposal_shows_a_diff_and_can_be_applied(
     assert "--- current" in diff
     assert "+++ proposal" in diff
     assert "RECENT" not in backend.sent[0][3]
-    assert "Return ONLY" in backend.sent[0][2]
+    assert "return ONLY the revised text" in backend.sent[0][3]
     panel.apply()
     assert applied == ["new line"]
     assert panel._status.text() == "Proposal applied."
@@ -514,3 +521,32 @@ def test_the_public_factory_builds_this_panel(
     )
     assert isinstance(panel, AssistantPanel)
     assert panel.send_button.text() == "Enviar"
+
+
+def test_the_declared_steps_travel_to_the_assistant(
+    app: QApplication, backend: _Backend
+) -> None:
+    steps = [("Receive", "Read it."), ("Quote", "Price it.")]
+    panel = _panel(
+        app,
+        context=lambda: {
+            "steps": steps,
+            "stages": [(0, "A")],
+            "current_step": 0,
+        },
+    )
+    _send(panel, "what now?")
+    user = backend.sent[0][3]
+    assert "CURRENT STEP 1 of 2: Receive" in user
+    assert "go to step 2 of 2, Quote" in user
+
+
+def test_a_malformed_declared_workflow_is_reported_not_sent(
+    app: QApplication, backend: _Backend
+) -> None:
+    panel = _panel(app, context=lambda: {"steps": ["only-one"]})
+    panel.input.setPlainText("hi")
+    panel.send()
+    assert panel._worker is None
+    assert backend.sent == []
+    assert "malformed" in panel._status.text()

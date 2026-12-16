@@ -191,3 +191,47 @@ def test_a_failing_completion_propagates() -> None:
     agent = Agent(broken)
     with pytest.raises(ConnectionError):
         agent.chat("hola")
+
+
+_STEPS = (("Receive", "Read it."), ("Quote", "Price it."))
+
+
+def test_the_agent_guides_along_the_declared_steps() -> None:
+    seen: list[str] = []
+
+    def complete(messages: list[dict[str, str]], system: str) -> str:
+        seen.append(system)
+        return "ok"
+
+    agent = Agent(complete)
+    agent.chat("hi")
+    assert "WORKFLOW GUIDE" not in seen[0]
+    agent.set_workflow(_STEPS, ((0, "Outreach"),))
+    agent.chat("hi")
+    assert "CURRENT STEP 1 of 2: Receive" in seen[1]
+    assert "never invent or skip a step" in seen[1]
+    agent.go_to_step(1)
+    agent.chat("hi")
+    assert agent.current_step() == 1
+    assert "NEXT ACTION: none" in seen[2]
+
+
+def test_a_workflow_outside_its_steps_is_refused_and_kept() -> None:
+    agent = Agent()
+    agent.set_workflow(_STEPS)
+    with pytest.raises(ValueError, match="outside"):
+        agent.go_to_step(2)
+    with pytest.raises(ValueError, match="no steps"):
+        agent.set_workflow(())
+    assert agent.current_step() == 0
+
+
+def test_a_tool_result_is_bounded_in_memory() -> None:
+    from epy_agent._assistant._loop._agent import MAX_TOOL_RESULT_CHARS
+
+    answers = iter(['{"tool": "big", "arguments": {}}', "done"])
+    agent = Agent(lambda messages, system: next(answers))
+    agent.register_tool("big", lambda: "x" * (MAX_TOOL_RESULT_CHARS * 3))
+    agent.run("go")
+    tool_rows = [m for m in agent.memory() if m["role"] == "tool"]
+    assert len(tool_rows[0]["content"]) == MAX_TOOL_RESULT_CHARS

@@ -26,6 +26,7 @@ from epy_agent._assistant._session.assistant import (
     AssistantReply,
     AssistantSession,
 )
+from epy_agent._assistant._session.guide import read_declared
 
 __all__ = ["AssistantPanel"]
 
@@ -334,6 +335,13 @@ class AssistantPanel(QWidget):
                 self._tr("context_failed", {"error": str(exc)})
             )
             return
+        try:
+            steps, stages, current = read_declared(raw)
+        except ValueError as exc:
+            self._status.setText(
+                self._tr("context_failed", {"error": str(exc)})
+            )
+            return
         context = AssistantContext(
             app_id=self._app_id,
             title=str(raw.get("title") or ""),
@@ -341,6 +349,9 @@ class AssistantPanel(QWidget):
             selection=str(raw.get("selection") or ""),
             language=str(raw.get("language") or self._language),
             notes=str(raw.get("notes") or ""),
+            steps=steps,
+            stages=stages,
+            current_step=current,
         )
         session = self._session_for()
         self._set_busy(True)

@@ -473,13 +473,38 @@ def _build_anthropic(
     Returns:
         The request body, before rejected parameters are stripped.
     """
+    marker = _as_dict(entry.get("prompt_cache"))
+    system: Any = request.system
+    content: Any = _user_text(request)
+    if marker:
+        # Declared in the catalog: the stable prefix (system, then the
+        # document) carries a cache breakpoint, the changing tail none.
+        system = [{"type": "text", "text": request.system, **_cache(marker)}]
+        content = [{"type": "text", "text": request.user}]
+        if request.context:
+            content.insert(
+                0,
+                {"type": "text", "text": request.context, **_cache(marker)},
+            )
     return {
         "model": request.model,
         "max_tokens": request.max_tokens,
-        str(require(entry, "system_field")): request.system,
-        "messages": [{"role": "user", "content": request.user}],
+        str(require(entry, "system_field")): system,
+        "messages": [{"role": "user", "content": content}],
         "stream": request.stream,
     }
+
+
+def _cache(marker: dict[str, Any]) -> dict[str, Any]:
+    """Return the ``cache_control`` member a catalog entry declares."""
+    return {"cache_control": dict(marker)}
+
+
+def _user_text(request: ChatRequest) -> str:
+    """Join the stable context and the changing request into one turn."""
+    if not request.context:
+        return request.user
+    return f"{request.context}\n\n{request.user}"
 
 
 def _parse_anthropic(
@@ -591,7 +616,7 @@ def _build_openai(
         "max_tokens": request.max_tokens,
         "messages": [
             {"role": _SYSTEM_ROLE, "content": request.system},
-            {"role": "user", "content": request.user},
+            {"role": "user", "content": _user_text(request)},
         ],
         "stream": request.stream,
     }
@@ -679,7 +704,7 @@ def _build_gemini(
             "parts": [{"text": request.system}]
         },
         "contents": [
-            {"role": "user", "parts": [{"text": request.user}]}
+            {"role": "user", "parts": [{"text": _user_text(request)}]}
         ],
         "generationConfig": _with_temperature(
             {"maxOutputTokens": request.max_tokens}, request
@@ -776,7 +801,7 @@ def _build_ollama(
         "model": request.model,
         "messages": [
             {"role": _SYSTEM_ROLE, "content": request.system},
-            {"role": "user", "content": request.user},
+            {"role": "user", "content": _user_text(request)},
         ],
         "stream": request.stream,
         "options": _with_temperature(
