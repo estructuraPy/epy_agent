@@ -23,6 +23,10 @@ from epy_agent._assistant._chat import (
 from epy_agent._assistant._loop._agent import Agent, Tool, ToolAction
 
 if TYPE_CHECKING:
+    from epy_agent._assistant._providers.base import (
+        ChatRequest,
+        ChatResponse,
+    )
     from epy_agent._assistant._ui.assistant import AssistantPanel
 
 __all__ = [
@@ -34,6 +38,7 @@ __all__ = [
     "available",
     "chat_completion",
     "complete",
+    "complete_request",
     "create_panel",
     "default_model",
     "list_models",
@@ -66,6 +71,28 @@ def chat_completion(
         return complete(chosen, chosen_model, system, transcript)
 
     return complete_turn
+
+
+def complete_request(
+    provider_id: str, request: ChatRequest
+) -> ChatResponse:
+    """Send one request-level completion and return the full response.
+
+    Unlike :func:`complete`, which returns only the answer text, this
+    keeps the token tallies (cache reads and writes included), the stop
+    reason and the refusal and retry handling of the provider layer, for
+    callers that bill or batch.
+
+    Args:
+        provider_id: Catalog id of the provider.
+        request: The request, built from ``ChatRequest``.
+
+    Returns:
+        The provider response with its usage counters.
+    """
+    from epy_agent._assistant._providers import registry
+
+    return registry.complete(provider_id, request)
 
 
 def create_panel(

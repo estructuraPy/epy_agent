@@ -153,3 +153,24 @@ def test_no_stale_studio_connect_name_remains() -> None:
         and needle in path.read_text(encoding="utf-8")
     ]
     assert hits == []
+
+
+def test_complete_request_returns_the_full_response_with_its_tallies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from epy_agent._assistant._providers import registry
+    from epy_agent._assistant._providers.base import ChatRequest
+
+    request = ChatRequest(
+        model="m", system="s", user="u", max_tokens=10, stream=False
+    )
+    sentinel = object()
+    seen: list[tuple[str, object]] = []
+
+    def fake_complete(provider_id: str, sent: object) -> object:
+        seen.append((provider_id, sent))
+        return sentinel
+
+    monkeypatch.setattr(registry, "complete", fake_complete)
+    assert api.complete_request("anthropic", request) is sentinel
+    assert seen == [("anthropic", request)]

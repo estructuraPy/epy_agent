@@ -34,11 +34,77 @@ from .errors import ProviderError
 SERVICE_NAME = "epy_draft"
 """Keyring service name under which every provider key is stored.
 
-Shared with ePy Draft on purpose: one key serves the whole suite.
+Shared with ePy Draft on purpose: one key serves the whole suite (ePy
+Draft reads it through this package, so there is one service, not two).
 
 Stable across releases: changing it orphans every key the user already
 saved, with no error to tell them why the app suddenly asks again.
 """
+
+_LEGACY_SERVICE_NAMES: tuple[str, ...] = ("epy_craft",)
+"""Service names this application stored keys under before.
+
+Empty until a rename lands. Read on the first key lookup after one, and
+emptied again once a release has shipped with the migration in it.
+"""
+
+
+def adopt_legacy_keys() -> list[str]:
+    """Move keys stored under a previous service name, once.
+
+    The docstring on :data:`SERVICE_NAME` refuses a SILENT change -- one
+    that orphans every key with no error to say why. It does not refuse
+    an actual move, and a rename that leaves the credential behind is
+    not a rename, it is a fossil with a story attached.
+
+    Copy, verify, then delete, in that order: deleting before a verified
+    read is how a key is lost for good, and the OS vault has no undo. A
+    provider that already has a key under the new name is skipped, so
+    running this twice cannot overwrite a key entered since.
+
+    Returns:
+        The provider ids whose key was moved, for a message to the user.
+        Empty is the normal answer after the first run.
+    """
+    if not _LEGACY_SERVICE_NAMES:
+        return []
+    try:
+        import keyring
+        from keyring.errors import KeyringError
+    except ImportError:
+        return []
+
+    from .registry import list_providers
+
+    moved: list[str] = []
+    for provider_id in list_providers():
+        try:
+            if keyring.get_password(SERVICE_NAME, provider_id):
+                continue
+        except KeyringError:  # a locked vault is not a failure
+            continue
+        for legacy in _LEGACY_SERVICE_NAMES:
+            try:
+                secret = keyring.get_password(legacy, provider_id)
+                if not secret:
+                    continue
+                keyring.set_password(SERVICE_NAME, provider_id, secret)
+                # Verified before the delete, never after.
+                if keyring.get_password(SERVICE_NAME, provider_id) != secret:
+                    continue
+                keyring.delete_password(legacy, provider_id)
+                moved.append(provider_id)
+                break
+            except KeyringError:  # see above
+                continue
+    return moved
+
+_NO_AUTH_SCHEME = "none"
+
+_GET = "get_password"
+_SET = "set_password"
+_DELETE = "delete_password"
+
 
 _NO_AUTH_SCHEME = "none"
 
