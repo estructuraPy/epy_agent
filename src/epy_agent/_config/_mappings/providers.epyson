@@ -18,7 +18,7 @@
       "env_var": "ANTHROPIC_API_KEY",
       "models_endpoint": "/v1/models",
       "models": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
-      "default_model": "claude-sonnet-5-5",
+      "default_model": "claude-opus-5-5",
       "prompt_cache": {"type": "ephemeral"},
       "_prompt_cache_comment": "cache_control marker the Anthropic dialect puts on the stable prefix (system prompt and document context) so later turns of one conversation read it from the cache. A provider without this key is sent no marker; below the model minimum length the marker is ignored by the API.",
       "rejected_params": ["temperature", "top_p", "top_k", "budget_tokens"],
