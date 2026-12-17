@@ -112,3 +112,39 @@ Names must be unique across everything installed and registered; a clash raises
   user would use.
 - `general_guidance()` returns the general prompt text (Markdown writing,
   asking and answering), declared in `_config/_prompts/`.
+
+## Result contract (what a handler returns)
+
+The agent cites what tools return and never invents a value, so a handler
+must make that possible:
+
+- Return short text or JSON, at most `max_result_chars` characters (longer
+  results are cut with a `[truncated]` mark). Put the answer first.
+- End every result that carries a computed or looked-up value with a line
+  `source: <document, clause or trace>`. The agent copies it into its answer.
+  A value without a source is reported as "not on file".
+- Raise `ValueError`, `LookupError` or `OSError` with a message naming the
+  missing or wrong input; the agent shows it to the model, which then asks the
+  user one question or corrects the call. Never return a guessed default.
+- A handler runs on the agent's worker thread. A host that needs the call on
+  its own thread (for example a GUI main thread) wraps it inside the handler.
+
+## Integration recipes
+
+Each library publishes its own functions on its `epy_suite_connect` door and
+names them in the two entry-point groups. epy_agent depends on none of them.
+
+- **Writing Markdown.** Tools `read_markdown(path)`, `write_markdown(path,
+  text)` (confirmation required) and `list_markdown(folder)`. The agent's
+  general guidance already carries the Markdown style rules.
+- **Driving a structure library (for example epy_structure).** Tools take a
+  project path and ids, never geometry blobs: `list_members(project)`,
+  `describe_member(project, member_id)`, `run_check(project, member_id,
+  standard_id)`. A check refuses an unknown `standard_id` by name and lists
+  the known ones in the error text.
+- **Working in Blender.** The add-on registers tools with `register_tools`
+  (`list_objects`, `select_object(name)`, `set_property(name, key, value)`,
+  `render_view(path)`), marks writes and renders as `requires_confirmation`,
+  and runs the loop on a worker thread; each handler schedules its Blender
+  call on the main thread and returns when it has finished. The model
+  provider stays the user's choice (local by default).
