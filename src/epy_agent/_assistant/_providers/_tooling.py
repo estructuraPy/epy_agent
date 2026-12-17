@@ -275,32 +275,29 @@ def read_openai_calls(
 ) -> tuple[dict[str, Any], ...]:
     """Collect the ``tool_calls`` of an OpenAI-compatible message.
 
-    Raises:
-        ProviderError: If a call carries arguments that are not JSON.
+    A call whose arguments are not a JSON object is kept with empty
+    arguments and an ``error`` text, so the agent loop can report the
+    problem to the model and let it call again; small models often
+    produce such calls.
     """
     calls: list[dict[str, Any]] = []
     for item in message.get("tool_calls") or ():
         function = dict(item.get("function") or {})
         raw = function.get("arguments") or "{}"
+        error = ""
+        arguments: Any = {}
         try:
             arguments = json.loads(raw) if isinstance(raw, str) else raw
-        except ValueError as exc:
-            raise ProviderError(
-                f"provider {_pid(entry)!r} sent tool arguments that are "
-                f"not JSON: {raw!r}",
-                provider=_pid(entry),
-            ) from exc
-        if not isinstance(arguments, dict):
-            raise ProviderError(
-                f"provider {_pid(entry)!r} sent tool arguments that are "
-                f"not an object: {raw!r}",
-                provider=_pid(entry),
-            )
-        calls.append(
-            {
-                "id": str(item.get("id", "")),
-                "name": str(function.get("name", "")),
-                "arguments": arguments,
-            }
-        )
+        except ValueError:
+            error = f"the arguments are not valid JSON: {raw!r}"
+        if not error and not isinstance(arguments, dict):
+            error = f"the arguments are not a JSON object: {raw!r}"
+        call: dict[str, Any] = {
+            "id": str(item.get("id", "")),
+            "name": str(function.get("name", "")),
+            "arguments": {} if error else arguments,
+        }
+        if error:
+            call["error"] = error
+        calls.append(call)
     return tuple(calls)

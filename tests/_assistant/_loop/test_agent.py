@@ -194,6 +194,54 @@ def test_errors_block_the_card_and_the_loop_continues() -> None:
     assert len(blocked) == 4
 
 
+def test_a_native_call_with_broken_arguments_is_reported_and_retried() -> None:
+    broken = {
+        "id": "b1",
+        "name": "add",
+        "arguments": {},
+        "error": "the arguments are not valid JSON: '{a:'",
+    }
+    script = Script(
+        reply(calls=(broken,)),
+        reply(calls=(call("add", {"a": 1, "b": 2}, "b2"),)),
+        reply("3"),
+        reply("3"),
+    )
+    agent, board, _ = make(script)
+    assert agent.run("sum") == "3"
+    first = tool_texts(script.requests[1])[0]
+    assert first.startswith("invalid arguments: the arguments are not valid")
+    assert tool_texts(script.requests[2])[-1] == "3"
+
+
+def test_a_native_model_that_writes_the_action_as_text_still_acts() -> None:
+    script = Script(
+        reply('```json\n{"tool": "add", "arguments": {"a": 4, "b": 5}}\n```'),
+        reply("9"),
+        reply("9"),
+    )
+    agent, _, _ = make(script)
+    assert agent.run("sum") == "9"
+    assert tool_texts(script.requests[1]) == ["9"]
+    assert script.requests[1].messages[1]["calls"][0]["id"] == "text-call"
+
+
+@pytest.mark.parametrize(
+    ("text", "answer"),
+    [
+        ('{"tool": "final", "answer": "ok"}', "ok"),
+        ('{"tool": "ghost"}', '{"tool": "ghost"}'),
+        ("{broken", "{broken"),
+    ],
+)
+def test_native_text_that_is_not_an_action_is_the_answer(
+    text: str, answer: str
+) -> None:
+    script = Script(reply(text), reply(text))
+    agent, _, _ = make(script)
+    assert agent.run("say") == answer
+
+
 def test_confirmation_lets_the_call_through() -> None:
     seen: list[tuple[str, dict]] = []
 

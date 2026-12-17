@@ -85,6 +85,7 @@ class ToolAction:
     name: str
     arguments: dict[str, Any] = field(default_factory=dict)
     call_id: str = ""
+    error: str = ""
 
 
 @dataclass(frozen=True)
@@ -299,9 +300,11 @@ class Agent:
         response = self._complete(request)
         if self._protocol == _tooling.NATIVE:
             if not response.calls:
-                return _Outcome(final=response.text, text=response.text)
+                return self._text_action(response.text, visible)
             actions = tuple(
-                ToolAction(c["name"], c["arguments"], c["id"])
+                ToolAction(
+                    c["name"], c["arguments"], c["id"], c.get("error", "")
+                )
                 for c in response.calls
             )
             return _Outcome(actions=actions, text=response.text)
@@ -331,6 +334,27 @@ class Agent:
             )
             text = self._complete(request).text
         raise AssertionError("unreachable")  # pragma: no cover
+
+    def _text_action(self, text: str, visible: list[ToolSpec]) -> _Outcome:
+        """Read a JSON action a native model wrote as plain text.
+
+        Small models offered native tools often answer with the action
+        as text instead of a tool call. A reply that is exactly one valid
+        action for a visible tool runs as that call; anything else is the
+        final answer, unchanged.
+        """
+        if text.lstrip().startswith(("{", "```")):
+            names = {t.name for t in visible}
+            schemas = {t.name: t.input_schema for t in visible}
+            outcome, _ = self._read_action(text, names, schemas)
+            if outcome is not None and outcome.final is not None:
+                return _Outcome(final=outcome.final, text=text)
+            if outcome is not None:
+                actions = tuple(
+                    replace(a, call_id="text-call") for a in outcome.actions
+                )
+                return replace(outcome, actions=actions)
+        return _Outcome(final=text, text=text)
 
     def _read_action(
         self,
@@ -626,7 +650,13 @@ class Agent:
     def _execute(self, action: ToolAction, card: TaskCard) -> tuple[str, bool]:
         tool = self._catalog().get(action.name)
         if tool is None:
-            return f"unknown tool {action.name!r}", False
+            known = ", ".join(sorted(self._catalog()))
+            return (
+                f"unknown tool {action.name!r}; use one of: {known}",
+                False,
+            )
+        if action.error:
+            return f"invalid arguments: {action.error}", False
         problem = validate(tool.input_schema, action.arguments)
         if problem:
             return f"invalid arguments: {problem}", False

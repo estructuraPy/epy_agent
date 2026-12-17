@@ -149,17 +149,18 @@ def test_openai_payload_and_parse() -> None:
 
 
 @pytest.mark.parametrize("raw", ["not json", "[1]"])
-def test_openai_bad_arguments_are_refused(raw: str) -> None:
+def test_openai_bad_arguments_are_flagged_not_fatal(raw: str) -> None:
     entry = registry.get_provider("openai")
     message = {
         "tool_calls": [
             {"id": "q", "function": {"name": "add", "arguments": raw}}
         ]
     }
-    with pytest.raises(ProviderError, match="not"):
-        dialects.parse_response(
-            entry, request(), {"choices": [{"message": message}]}
-        )
+    calls = dialects.parse_response(
+        entry, request(), {"choices": [{"message": message}]}
+    ).calls
+    assert calls[0]["arguments"] == {}
+    assert "not" in calls[0]["error"] and raw in calls[0]["error"]
 
 
 def test_constrained_modes_per_backend() -> None:
