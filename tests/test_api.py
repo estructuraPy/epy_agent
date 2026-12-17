@@ -215,3 +215,10 @@ def test_create_agent_workspace_forwards_every_argument(
         "theme": None,
         "interpreter": None,
     }
+
+
+def test_the_door_publishes_the_image_attachment() -> None:
+    from epy_agent._assistant._providers.base import ImageAttachment
+    from epy_agent.epy_suite_connect import ImageAttachment as Door
+
+    assert Door is ImageAttachment

@@ -43,7 +43,7 @@ from typing import Any, cast
 
 from epy_agent._core._loaders._loader import require
 
-from . import _tooling
+from . import _images, _tooling
 from .base import ChatRequest, ChatResponse
 from .errors import ProviderAuthError, ProviderError, ProviderRefusalError
 
@@ -320,6 +320,7 @@ def build_payload(
         The body to send, with the entry's rejected parameters removed.
     """
     dialect = _dialect(entry)
+    _images.require_image_input(entry, request)
     if dialect == ANTHROPIC_MESSAGES:
         payload = _build_anthropic(entry, request)
     elif dialect == GEMINI_GENERATE:
@@ -490,6 +491,7 @@ def _build_anthropic(
     messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
     if request.messages:
         messages = _tooling.anthropic_messages(request.messages)
+    messages = _images.attach_anthropic(messages, request.images, entry)
     body: dict[str, Any] = {
         "model": request.model,
         "max_tokens": request.max_tokens,
@@ -638,6 +640,7 @@ def _build_openai(
     ]
     if request.messages:
         turns = _tooling.openai_messages(request.messages)
+    turns = _images.attach_openai(turns, request.images, entry)
     body: dict[str, Any] = {
         "model": request.model,
         "max_tokens": request.max_tokens,
@@ -743,13 +746,16 @@ def _build_gemini(
     Returns:
         The request body, before rejected parameters are stripped.
     """
+    contents = (
+        _tooling.gemini_contents(request.messages)
+        if request.messages
+        else [{"role": "user", "parts": [{"text": _user_text(request)}]}]
+    )
     return {
         str(require(entry, "system_field")): {
             "parts": [{"text": request.system}]
         },
-        "contents": _tooling.gemini_contents(request.messages)
-        if request.messages
-        else [{"role": "user", "parts": [{"text": _user_text(request)}]}],
+        "contents": _images.attach_gemini(contents, request.images, entry),
         "generationConfig": _with_seed(
             _with_temperature(
                 {"maxOutputTokens": request.max_tokens}, request
@@ -845,11 +851,12 @@ def _build_ollama(
             :data:`MESSAGE_ROLE` sentinel.
     """
     _require_message_role(entry)
-    turns: list[dict[str, str]] = [
+    turns: list[dict[str, Any]] = [
         {"role": "user", "content": _user_text(request)}
     ]
     if request.messages:
-        turns = _tooling.plain_turns(request.messages)
+        turns = [*_tooling.plain_turns(request.messages)]
+    turns = _images.attach_ollama(turns, request.images, entry)
     body: dict[str, Any] = {
         "model": request.model,
         "messages": [{"role": _SYSTEM_ROLE, "content": request.system}]

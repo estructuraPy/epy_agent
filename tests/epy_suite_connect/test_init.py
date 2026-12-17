@@ -17,6 +17,7 @@ DOOR_NAMES = [
     "ChatRequest",
     "ChatResponse",
     "ChatUnavailableError",
+    "ImageAttachment",
     "LOAD_SKILL",
     "PluginError",
     "ProviderAuthError",

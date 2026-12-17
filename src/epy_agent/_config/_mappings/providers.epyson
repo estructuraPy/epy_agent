@@ -9,6 +9,8 @@
   "_roster_comment": "Seed rosters are a starting point, not an authority. Where a provider publishes a models endpoint the app refreshes from it (models_endpoint below) and the seed is only what a fresh install shows before the first refresh. Anthropic ids are current as of 2026-12-16 and carry no date suffix; do not append one.",
   "providers": {
     "anthropic": {
+      "image_input": {"form": "anthropic_source", "media_types": ["image/jpeg", "image/png", "image/gif", "image/webp"]},
+      "_image_input_comment": "Declared image input: form names the wire shape of the dialect (Anthropic vision guide, base64 source block) and media_types the accepted MIME types. null means no image input and a request with images is refused by name. Anthropic accepts JPEG, PNG, GIF and WebP. Consulted 2026-12-17.",
       "title": "Anthropic",
       "base_url": "https://api.anthropic.com",
       "chat_path": "/v1/messages",
@@ -34,6 +36,8 @@
       "_image_model_comment": "Anthropic reads images but does not generate them; image jobs route to a provider whose image_model is set."
     },
     "openai": {
+      "image_input": {"form": "openai_data_uri", "media_types": ["image/jpeg", "image/png", "image/webp", "image/gif"]},
+      "_image_input_comment": "OpenAI images and vision guide: image_url part with a base64 data URI; PNG, JPEG, WebP and non-animated GIF. Consulted 2026-12-17.",
       "title": "OpenAI",
       "base_url": "https://api.openai.com",
       "chat_path": "/v1/chat/completions",
@@ -56,6 +60,8 @@
       "_image_response_comment": "The current image models return base64 in data[0].b64_json, not a URL. The supplied prototype read data[0].url, which is the older dall-e-3 shape and yields a KeyError here."
     },
     "google": {
+      "image_input": {"form": "gemini_inline_data", "media_types": ["image/png", "image/jpeg", "image/webp", "image/heic", "image/heif"]},
+      "_image_input_comment": "Gemini image understanding guide: inline_data part with mime_type and base64 data; PNG, JPEG, WebP, HEIC, HEIF. Consulted 2026-12-17.",
       "title": "Google Gemini",
       "base_url": "https://generativelanguage.googleapis.com",
       "chat_path": "/v1beta/models/{model}:generateContent",
@@ -75,6 +81,8 @@
       "image_model": null
     },
     "deepseek": {
+      "image_input": null,
+      "_image_input_comment": "Image input could not be confirmed from the DeepSeek API documentation, so the dialect refuses a request with images.",
       "title": "DeepSeek",
       "base_url": "https://api.deepseek.com",
       "chat_path": "/chat/completions",
@@ -94,6 +102,8 @@
       "_dialect_comment": "OpenAI-compatible chat API; the shared transport already speaks this dialect, so the entry is pure data. Reasoning models spend budget before output, which is why long generations ride the same streaming switch the other hosted providers use."
     },
     "openrouter": {
+      "image_input": {"form": "openai_data_uri", "media_types": ["image/png", "image/jpeg", "image/webp"]},
+      "_image_input_comment": "OpenRouter multimodal docs: image_url part with a base64 data URL; PNG, JPEG, WebP. Whether the chosen model reads images depends on the routed model; the upstream error is surfaced. Consulted 2026-12-17.",
       "title": "OpenRouter",
       "base_url": "https://openrouter.ai",
       "chat_path": "/api/v1/chat/completions",
@@ -113,6 +123,8 @@
       "_models_comment": "OpenRouter proxies other vendors, so its ids are vendor-prefixed and its catalog is large and volatile. The seed is three representative rows; the real roster comes from models_endpoint."
     },
     "ollama": {
+      "image_input": {"form": "ollama_base64", "media_types": ["image/png", "image/jpeg"]},
+      "_image_input_comment": "Ollama API reference: messages[].images carries base64 strings (no data URI prefix); PNG and JPEG are the documented vision inputs. Only a vision model reads them; a text model answers with an Ollama error that is surfaced. Consulted 2026-12-17.",
       "title": "Ollama (local)",
       "base_url": "http://localhost:11434",
       "chat_path": "/api/chat",
@@ -133,6 +145,8 @@
       "_models_comment": "Empty seed on purpose. A local install serves whatever the user pulled, so an invented default would name a model that is not there. The roster comes from models_endpoint, and an empty result is reported rather than guessed around."
     },
     "llamacpp": {
+      "image_input": null,
+      "_image_input_comment": "Not declared: image input on the llama.cpp server depends on the loaded multimodal projector and the form could not be confirmed from the server documentation, so a request with images is refused.",
       "title": "llama.cpp server (local)",
       "base_url": "http://localhost:8080",
       "chat_path": "/v1/chat/completions",

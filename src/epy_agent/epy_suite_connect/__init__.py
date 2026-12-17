@@ -54,6 +54,7 @@ if TYPE_CHECKING:
     from epy_agent._assistant._providers.base import (
         ChatRequest,
         ChatResponse,
+        ImageAttachment,
     )
     from epy_agent._assistant._providers.credentials import (
         adopt_legacy_keys,
@@ -96,6 +97,7 @@ _LAZY = {
     "ChatRequest": "epy_agent._assistant._providers.base",
     "ChatResponse": "epy_agent._assistant._providers.base",
     "ChatUnavailableError": "epy_agent._api",
+    "ImageAttachment": "epy_agent._assistant._providers.base",
     "ProviderAuthError": "epy_agent._assistant._providers.errors",
     "ProviderError": "epy_agent._assistant._providers.errors",
     "ProviderRateLimitedError": "epy_agent._assistant._providers.errors",
@@ -136,6 +138,7 @@ __all__ = [
     "ChatRequest",
     "ChatResponse",
     "ChatUnavailableError",
+    "ImageAttachment",
     "LOAD_SKILL",
     "PluginError",
     "ProviderAuthError",

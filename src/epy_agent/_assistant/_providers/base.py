@@ -71,6 +71,22 @@ REDACTED = "[redacted]"
 
 
 @dataclass(frozen=True)
+class ImageAttachment:
+    """One image sent with a request.
+
+    Attributes:
+        media_type: MIME type of ``data`` (for example ``image/png``).
+            The provider's declared ``image_input.media_types`` decides
+            which are accepted; an undeclared one is refused by name.
+        data: The raw encoded image bytes (the file content, not base64).
+            Each dialect encodes them as its wire format requires.
+    """
+
+    media_type: str
+    data: bytes
+
+
+@dataclass(frozen=True)
 class ChatRequest:
     """One completion request, before any dialect has shaped it.
 
@@ -109,6 +125,11 @@ class ChatRequest:
             that declare ``constrained_output``.
         web_search: Offer the provider's server-side web search tool.
         seed: Sampling seed for deterministic decoding, or ``None``.
+        images: Images attached to the final user turn (``user`` or the
+            last neutral turn, which must then be a user turn). A
+            provider whose catalog entry declares no ``image_input``
+            refuses the request by name; the images are never dropped
+            and no other provider is tried.
     """
 
     system: str
@@ -123,6 +144,7 @@ class ChatRequest:
     schema: dict[str, Any] | None = None
     web_search: bool = False
     seed: int | None = None
+    images: tuple[ImageAttachment, ...] = ()
 
 
 @dataclass(frozen=True)
