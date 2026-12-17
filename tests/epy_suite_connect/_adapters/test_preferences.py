@@ -1,20 +1,32 @@
-"""The preference is the one ePy Studio stored for the suite."""
+"""Stored choice wins; with none, the local default applies."""
 
 from __future__ import annotations
 
-import types
+import json
+from pathlib import Path
 
 import pytest
 
 from epy_agent.epy_suite_connect import preferred_model, preferred_provider
+from epy_agent.epy_suite_connect._adapters import _preferences
 
 
-def test_the_preference_is_the_one_studio_stored(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from epy_export.epy_suite_connect import provider_prefs
+@pytest.fixture
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("EPY_SUITE_HOME", str(tmp_path))
+    return tmp_path
 
-    stored = types.SimpleNamespace(provider="ollama", model="llama")
-    monkeypatch.setattr(provider_prefs, "load", lambda: stored)
+
+def test_without_a_stored_choice_the_local_default_applies(home: Path) -> None:
     assert preferred_provider() == "ollama"
-    assert preferred_model() == "llama"
+    assert preferred_model() == ""
+    assert _preferences.default_provider() == "ollama"
+
+
+def test_the_stored_choice_wins(home: Path) -> None:
+    (home / "provider.json").write_text(
+        json.dumps({"provider": "deepseek", "model": "deepseek-v4-flash"}),
+        encoding="utf-8",
+    )
+    assert preferred_provider() == "deepseek"
+    assert preferred_model() == "deepseek-v4-flash"

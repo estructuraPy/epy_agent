@@ -68,7 +68,9 @@ def chat_completion(
         ``(messages, system) -> answer`` ready for :class:`Agent`.
     """
     chosen = provider or preferred_provider()
-    chosen_model = model or preferred_model()
+    chosen_model = (
+        model or preferred_model() or default_model(chosen)
+    )
 
     def complete_turn(messages: list[dict[str, str]], system: str) -> str:
         transcript = "\n".join(
