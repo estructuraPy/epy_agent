@@ -15,6 +15,7 @@ from epy_agent._api import (
     available,
     chat_completion,
     complete,
+    create_agent_workspace,
     create_panel,
     default_model,
     list_models,
@@ -26,13 +27,17 @@ from epy_agent._api import (
 from epy_agent._api import __getattr__ as __getattr__
 
 if TYPE_CHECKING:
+    from epy_agent._assistant._session.agent_session import AgentSession
     from epy_agent._assistant._ui.assistant import AssistantPanel
+    from epy_agent._assistant._ui.workspace import AgentWorkspace
 
 __version__ = "0.2.0"
 """Single source of the package version; ``pyproject.toml`` reads it."""
 
 __all__ = [
     "Agent",
+    "AgentSession",
+    "AgentWorkspace",
     "AssistantPanel",
     "ChatUnavailableError",
     "Tool",
@@ -41,6 +46,7 @@ __all__ = [
     "available",
     "chat_completion",
     "complete",
+    "create_agent_workspace",
     "create_panel",
     "default_model",
     "list_models",

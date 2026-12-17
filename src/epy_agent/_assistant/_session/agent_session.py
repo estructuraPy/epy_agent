@@ -1,0 +1,112 @@
+"""A tool-using agent conversation bound to one provider and one folder.
+
+The session wires the pieces a user interface needs: the provider entry
+and its transport, the general tools confined to the project root, the
+tools and skills other packages publish through the plugin mechanism, a
+confirmation callback, and the task board to subscribe to.
+"""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
+
+from epy_agent._assistant import _chat as chat
+from epy_agent._assistant._loop._agent import Agent, Confirm
+from epy_agent._assistant._loop._dialogue import Dialogue
+from epy_agent._assistant._loop._tools import builtin_tools
+from epy_agent._assistant._providers import registry
+from epy_agent._assistant._providers._tooling import tool_protocol
+from epy_agent._assistant._providers.base import ChatRequest, ChatResponse
+from epy_agent._core._loaders._loader import load_settings, require
+from epy_agent._core._utils._board import TaskBoard
+from epy_agent.epy_suite_connect._adapters import available_tools
+
+__all__ = ["AgentSession"]
+
+
+class AgentSession:
+    """One conversation with the agent over a project folder."""
+
+    def __init__(
+        self,
+        provider: str,
+        model: str,
+        *,
+        project_root: Path,
+        confirm: Confirm | None = None,
+        interpreter: str | None = None,
+        on_question: Callable[[str, str], None] | None = None,
+        board: TaskBoard | None = None,
+        output_rules: Sequence[str] = (),
+        asker: Callable[[str], str] | None = None,
+    ) -> None:
+        """Build the agent for ``provider`` and ``model``.
+
+        Raises:
+            ValueError: If no model is given and the provider has none.
+            ProviderError: If the provider declares no tool protocol.
+        """
+        chosen = model.strip() or chat.default_model(provider)
+        if not chosen:
+            raise ValueError(
+                f"the provider {provider!r} has no model selected; choose one."
+            )
+        entry = registry.get_provider(provider)
+        self.provider = provider
+        self.model = chosen
+        self.protocol = tool_protocol(entry)
+        settings = load_settings("agent")
+
+        def complete(request: ChatRequest) -> ChatResponse:
+            return registry.complete(provider, request)
+
+        general = builtin_tools(
+            project_root,
+            interpreter=interpreter or sys.executable,
+            timeout_s=float(require(settings, "run_timeout_s")),
+            read_chars=int(require(settings, "read_chars")),
+        )
+        self.board = board or TaskBoard()
+        self.dialogue = Dialogue(on_question, asker)
+        self._agent = Agent(
+            complete,
+            entry,
+            chosen,
+            board=self.board,
+            tools=[*general, *available_tools()],
+            confirm=confirm,
+            dialogue=self.dialogue,
+            output_rules=output_rules,
+        )
+
+    @property
+    def agent(self) -> Agent:
+        """The main agent."""
+        return self._agent
+
+    def send(self, message: str) -> str:
+        """Run one user message to its final answer (blocking)."""
+        text = message.strip()
+        if not text:
+            raise ValueError("the message is empty.")
+        return self._agent.run(text)
+
+    def answer(self, text: str) -> None:
+        """Deliver the user's answer to the question the agent asked."""
+        self.dialogue.answer(text)
+
+    def pending_questions(self) -> list[tuple[str, str]]:
+        """Return the ``(agent_id, question)`` pairs waiting for the user."""
+        return self.dialogue.pending()
+
+    def cancel(self) -> None:
+        """Stop the run and release any waiting question."""
+        self.dialogue.cancel()
+
+    def snapshot(self) -> dict[str, Any]:
+        """Return the board as plain data, for a log or a test."""
+        agents, cards = self.board.snapshot()
+        return {"agents": agents, "cards": cards}

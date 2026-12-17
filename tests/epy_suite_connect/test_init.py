@@ -8,6 +8,8 @@ import epy_agent.epy_suite_connect as door
 
 DOOR_NAMES = [
     "Agent",
+    "AgentSession",
+    "AgentWorkspace",
     "AssistantContext",
     "AssistantPanel",
     "AssistantReply",
@@ -36,6 +38,7 @@ DOOR_NAMES = [
     "chat_completion",
     "complete",
     "complete_request",
+    "create_agent_workspace",
     "create_panel",
     "default_model",
     "delete_key",

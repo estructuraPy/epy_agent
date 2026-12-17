@@ -8,6 +8,7 @@ imports Qt.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from epy_agent._assistant._chat import (
@@ -27,10 +28,14 @@ if TYPE_CHECKING:
         ChatRequest,
         ChatResponse,
     )
+    from epy_agent._assistant._session.agent_session import AgentSession
     from epy_agent._assistant._ui.assistant import AssistantPanel
+    from epy_agent._assistant._ui.workspace import AgentWorkspace
 
 __all__ = [
     "Agent",
+    "AgentSession",
+    "AgentWorkspace",
     "AssistantPanel",
     "ChatUnavailableError",
     "Tool",
@@ -39,6 +44,7 @@ __all__ = [
     "chat_completion",
     "complete",
     "complete_request",
+    "create_agent_workspace",
     "create_panel",
     "default_model",
     "list_models",
@@ -95,6 +101,43 @@ def complete_request(
     return registry.complete(provider_id, request)
 
 
+def create_agent_workspace(
+    provider: str,
+    model: str,
+    *,
+    project_root: Path,
+    language: str | None = None,
+    theme: str | None = None,
+    interpreter: str | None = None,
+) -> object:
+    """Open the agent workspace: chat, agent map and live kanban.
+
+    Requires the ``ui`` extra. The chat drives an :class:`AgentSession`
+    over ``project_root`` and the tools other packages publish.
+
+    Args:
+        provider: Provider id.
+        model: Model id; the provider default when empty.
+        project_root: Folder the file and Python tools are confined to.
+        language: Interface language; the catalog default when omitted.
+        theme: Palette name; the catalog default when omitted.
+        interpreter: Python used by ``run_python``; this one by default.
+
+    Returns:
+        The workspace widget.
+    """
+    from epy_agent._assistant._ui.controller import open_agent_workspace
+
+    return open_agent_workspace(
+        provider,
+        model,
+        project_root=project_root,
+        language=language,
+        theme=theme,
+        interpreter=interpreter,
+    )
+
+
 def create_panel(
     *,
     app_id: str,
@@ -131,6 +174,14 @@ def create_panel(
 
 def __getattr__(name: str) -> object:
     """Resolve the Qt panel lazily, so the core imports without Qt."""
+    if name == "AgentSession":
+        from epy_agent._assistant._session.agent_session import AgentSession
+
+        return AgentSession
+    if name == "AgentWorkspace":
+        from epy_agent._assistant._ui.workspace import AgentWorkspace
+
+        return AgentWorkspace
     if name == "AssistantPanel":
         from epy_agent._assistant._ui.assistant import AssistantPanel
 

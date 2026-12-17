@@ -35,6 +35,8 @@ from epy_agent.epy_suite_connect._adapters import (
 if TYPE_CHECKING:
     from epy_agent._api import (
         Agent,
+        AgentSession,
+        AgentWorkspace,
         ChatUnavailableError,
         Tool,
         ToolAction,
@@ -42,6 +44,7 @@ if TYPE_CHECKING:
         chat_completion,
         complete,
         complete_request,
+        create_agent_workspace,
         create_panel,
         default_model,
         list_models,
@@ -84,6 +87,8 @@ if TYPE_CHECKING:
 
 _LAZY = {
     "Agent": "epy_agent._api",
+    "AgentSession": "epy_agent._api",
+    "AgentWorkspace": "epy_agent._api",
     "AssistantContext": "epy_agent._assistant._session.assistant",
     "AssistantPanel": "epy_agent._assistant._ui.assistant",
     "AssistantReply": "epy_agent._assistant._session.assistant",
@@ -104,6 +109,7 @@ _LAZY = {
     "chat_completion": "epy_agent._api",
     "complete": "epy_agent._api",
     "complete_request": "epy_agent._api",
+    "create_agent_workspace": "epy_agent._api",
     "create_panel": "epy_agent._api",
     "default_model": "epy_agent._api",
     "delete_key": "epy_agent._assistant._providers.credentials",
@@ -121,6 +127,8 @@ _LAZY = {
 
 __all__ = [
     "Agent",
+    "AgentSession",
+    "AgentWorkspace",
     "AssistantContext",
     "AssistantPanel",
     "AssistantReply",
@@ -149,6 +157,7 @@ __all__ = [
     "chat_completion",
     "complete",
     "complete_request",
+    "create_agent_workspace",
     "create_panel",
     "default_model",
     "delete_key",

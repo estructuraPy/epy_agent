@@ -12,6 +12,7 @@ import epy_agent
 from epy_agent import (
     __version__,
     chat_completion,
+    create_agent_workspace,
     create_panel,
     panel_available,
 )
@@ -174,3 +175,43 @@ def test_complete_request_returns_the_full_response_with_its_tallies(
     monkeypatch.setattr(registry, "complete", fake_complete)
     assert api.complete_request("anthropic", request) is sentinel
     assert seen == [("anthropic", request)]
+
+
+def test_create_agent_workspace_forwards_every_argument(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import epy_agent._assistant._ui.controller as controller
+
+    received: dict[str, object] = {}
+
+    def fake_open(
+        provider: str,
+        model: str,
+        *,
+        project_root: Path,
+        language: str | None,
+        theme: str | None,
+        interpreter: str | None,
+    ) -> str:
+        received.update(
+            provider=provider,
+            model=model,
+            project_root=project_root,
+            language=language,
+            theme=theme,
+            interpreter=interpreter,
+        )
+        return "workspace"
+
+    monkeypatch.setattr(controller, "open_agent_workspace", fake_open)
+    assert (
+        create_agent_workspace("p", "m", project_root=tmp_path) == "workspace"
+    )
+    assert received == {
+        "provider": "p",
+        "model": "m",
+        "project_root": tmp_path,
+        "language": None,
+        "theme": None,
+        "interpreter": None,
+    }
