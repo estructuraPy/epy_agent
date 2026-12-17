@@ -61,11 +61,33 @@ heavy modules inside the handlers, not at module level).
 
 ```toml
 [project.entry-points."epy_agent.tools"]
-my_pkg = "my_pkg.agent_tools:TOOLS"
+my_pkg = "my_pkg.epy_suite_connect:agent_tools"
 
 [project.entry-points."epy_agent.skills"]
-my_pkg = "my_pkg.agent_skills:SKILLS"
+my_pkg = "my_pkg.epy_suite_connect:agent_skills"
 ```
+
+Recommended form for a library (learned from the epy_structure pilot):
+
+- **Point the entry point at a function, not at a module-level list.** The
+  function imports `epy_agent.epy_suite_connect` inside its body and returns the
+  specs. A module-level `TOOLS` list would force an eager `import epy_agent`, and
+  the library must import without epy_agent installed. Publish the function on
+  the library's own `epy_suite_connect` door.
+- **Specs must be `ToolSpec` / `SkillSpec` instances.** Plain dicts are refused.
+- **The handler's signature is its schema.** `**kwargs` is not allowed, so the
+  keyword names must match the schema properties exactly. Keep arguments to
+  paths, ids and numbers, and let the library's own door do the work.
+- **Set `requires_confirmation`** on every tool that writes files or runs for a
+  long time, and say in the description when a tool is slow.
+- **Refuse unknown standard ids by name** in the handler. The description must
+  tell the model not to substitute another edition.
+- **Entry points need an installed package.** An editable install must be
+  reinstalled after adding them, and `PYTHONPATH` alone does not expose them.
+  Test by calling the function and through `register_tools` / `register_skills`.
+- **Tests require epy_agent** through the `dev` extra. Do not use skip or
+  `importorskip` marks. On Python 3.10 there is no `tomllib`, so check the
+  entry-point strings by resolving them, not by parsing `pyproject.toml`.
 
 An application that embeds the agent can register directly instead:
 
