@@ -101,6 +101,14 @@ class ChatRequest:
             for Gemini, inside ``options`` for Ollama -- and a provider
             that rejects the parameter has it stripped by the catalog
             rather than answering 400.
+        messages: A whole conversation in the neutral turn shape of
+            ``_tooling``; when set it replaces ``user`` and ``context``.
+        tools: The tools offered this step, each ``{"name",
+            "description", "parameters"}`` (a JSON schema).
+        schema: A JSON schema the answer must follow, for providers
+            that declare ``constrained_output``.
+        web_search: Offer the provider's server-side web search tool.
+        seed: Sampling seed for deterministic decoding, or ``None``.
     """
 
     system: str
@@ -110,6 +118,11 @@ class ChatRequest:
     stream: bool
     temperature: float | None = None
     context: str = ""
+    messages: tuple[dict[str, Any], ...] = ()
+    tools: tuple[dict[str, Any], ...] = ()
+    schema: dict[str, Any] | None = None
+    web_search: bool = False
+    seed: int | None = None
 
 
 @dataclass(frozen=True)
@@ -132,6 +145,8 @@ class ChatResponse:
             them (never a stand-in for zero).
         cache_write_tokens: Prompt tokens written to the cache by this
             request, under the same rule; only Anthropic reports it.
+        calls: Tool calls the model asked for, each ``{"id", "name",
+            "arguments"}``; empty when it answered in text.
     """
 
     text: str
@@ -142,6 +157,7 @@ class ChatResponse:
     raw: dict[str, Any]
     cache_read_tokens: int | None = None
     cache_write_tokens: int | None = None
+    calls: tuple[dict[str, Any], ...] = ()
 
 
 class _SplitTimeoutHTTPConnection(http.client.HTTPConnection):

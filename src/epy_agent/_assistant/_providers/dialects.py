@@ -43,6 +43,7 @@ from typing import Any, cast
 
 from epy_agent._core._loaders._loader import require
 
+from . import _tooling
 from .base import ChatRequest, ChatResponse
 from .errors import ProviderAuthError, ProviderError, ProviderRefusalError
 
@@ -486,13 +487,19 @@ def _build_anthropic(
                 0,
                 {"type": "text", "text": request.context, **_cache(marker)},
             )
-    return {
+    messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
+    if request.messages:
+        messages = _tooling.anthropic_messages(request.messages)
+    body: dict[str, Any] = {
         "model": request.model,
         "max_tokens": request.max_tokens,
         str(require(entry, "system_field")): system,
-        "messages": [{"role": "user", "content": content}],
+        "messages": messages,
         "stream": request.stream,
     }
+    if request.tools or request.web_search:
+        body["tools"] = _tooling.anthropic_tools(request, entry)
+    return body
 
 
 def _cache(marker: dict[str, Any]) -> dict[str, Any]:
@@ -557,14 +564,18 @@ def _parse_anthropic(
         "text",
     )
     usage = _as_dict(data.get("usage"))
+    calls = _tooling.read_anthropic_calls(_as_list(blocks))
     return ChatResponse(
-        text=_text_or_raise(
+        text="".join(parts)
+        if calls
+        else _text_or_raise(
             "".join(parts),
             provider_id=pid,
             title=title,
             model=model,
             stop_reason=None if stop_reason is None else str(stop_reason),
         ),
+        calls=calls,
         model=model,
         tokens_in=_as_int(usage.get("input_tokens")),
         tokens_out=_as_int(usage.get("output_tokens")),
@@ -596,6 +607,15 @@ def _with_temperature(
     return {**options, "temperature": request.temperature}
 
 
+def _with_seed(
+    options: dict[str, Any], request: ChatRequest
+) -> dict[str, Any]:
+    """Add ``seed`` to a nested options mapping when one is set."""
+    if request.seed is None:
+        return options
+    return {**options, "seed": request.seed}
+
+
 def _build_openai(
     entry: dict[str, Any], request: ChatRequest
 ) -> dict[str, Any]:
@@ -613,15 +633,30 @@ def _build_openai(
             :data:`MESSAGE_ROLE` sentinel.
     """
     _require_message_role(entry)
-    return {
+    turns: list[dict[str, Any]] = [
+        {"role": "user", "content": _user_text(request)}
+    ]
+    if request.messages:
+        turns = _tooling.openai_messages(request.messages)
+    body: dict[str, Any] = {
         "model": request.model,
         "max_tokens": request.max_tokens,
-        "messages": [
-            {"role": _SYSTEM_ROLE, "content": request.system},
-            {"role": "user", "content": _user_text(request)},
-        ],
+        "messages": [{"role": _SYSTEM_ROLE, "content": request.system}]
+        + turns,
         "stream": request.stream,
     }
+    if request.tools:
+        body["tools"] = _tooling.openai_tools(request)
+    if request.seed is not None:
+        body["seed"] = request.seed
+    if request.schema is not None and (
+        _tooling.constrained_output(entry) == "response_format"
+    ):
+        body["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": "action", "schema": request.schema},
+        }
+    return body
 
 
 def _parse_openai(
@@ -667,8 +702,11 @@ def _parse_openai(
         )
     usage = _as_dict(data.get("usage"))
     content = message.get("content")
+    calls = _tooling.read_openai_calls(message, entry)
     return ChatResponse(
-        text=_text_or_raise(
+        text=("" if content is None else str(content))
+        if calls
+        else _text_or_raise(
             "" if content is None else str(content),
             provider_id=pid,
             title=title,
@@ -677,6 +715,7 @@ def _parse_openai(
                 None if finish_reason is None else str(finish_reason)
             ),
         ),
+        calls=calls,
         model=model,
         tokens_in=_as_int(usage.get("prompt_tokens")),
         tokens_out=_as_int(usage.get("completion_tokens")),
@@ -708,11 +747,14 @@ def _build_gemini(
         str(require(entry, "system_field")): {
             "parts": [{"text": request.system}]
         },
-        "contents": [
-            {"role": "user", "parts": [{"text": _user_text(request)}]}
-        ],
-        "generationConfig": _with_temperature(
-            {"maxOutputTokens": request.max_tokens}, request
+        "contents": _tooling.gemini_contents(request.messages)
+        if request.messages
+        else [{"role": "user", "parts": [{"text": _user_text(request)}]}],
+        "generationConfig": _with_seed(
+            _with_temperature(
+                {"maxOutputTokens": request.max_tokens}, request
+            ),
+            request,
         ),
     }
 
@@ -803,17 +845,26 @@ def _build_ollama(
             :data:`MESSAGE_ROLE` sentinel.
     """
     _require_message_role(entry)
-    return {
+    turns: list[dict[str, str]] = [
+        {"role": "user", "content": _user_text(request)}
+    ]
+    if request.messages:
+        turns = _tooling.plain_turns(request.messages)
+    body: dict[str, Any] = {
         "model": request.model,
-        "messages": [
-            {"role": _SYSTEM_ROLE, "content": request.system},
-            {"role": "user", "content": _user_text(request)},
-        ],
+        "messages": [{"role": _SYSTEM_ROLE, "content": request.system}]
+        + turns,
         "stream": request.stream,
-        "options": _with_temperature(
-            {"num_predict": request.max_tokens}, request
+        "options": _with_seed(
+            _with_temperature({"num_predict": request.max_tokens}, request),
+            request,
         ),
     }
+    if request.schema is not None and (
+        _tooling.constrained_output(entry) == "format"
+    ):
+        body["format"] = request.schema
+    return body
 
 
 def _parse_ollama(
