@@ -1,0 +1,92 @@
+# Publishing tools and skills to epy_agent
+
+epy_agent is a general agent. It knows no library by name: any installed
+package can give it tools and skills. This page is the contract.
+
+## Tools
+
+A tool is a `ToolSpec` (import it from `epy_agent.epy_suite_connect`):
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Unique, stable name. |
+| `description` | One or two sentences saying what the tool does. Small models choose by this text; keep it concrete. |
+| `input_schema` | JSON Schema of the arguments. Must be `{"type": "object", ...}`. |
+| `handler` | Callable invoked with the arguments as keywords. Returns text or JSON-serializable data. |
+| `requires_confirmation` | `True` when the user must approve each call (writes, deletions, long runs). |
+
+```python
+from epy_agent.epy_suite_connect import ToolSpec
+
+def word_count(text: str) -> int:
+    return len(text.split())
+
+WORD_COUNT = ToolSpec(
+    name="word_count",
+    description="Count the words of a text.",
+    input_schema={
+        "type": "object",
+        "properties": {"text": {"type": "string"}},
+        "required": ["text"],
+    },
+    handler=word_count,
+)
+```
+
+## Skills
+
+A skill is a `SkillSpec`: a `name`, a one-line `trigger` saying when to use it,
+and a Markdown `body` (a string, or a function returning one). Only the name and
+trigger enter the prompt; the model fetches the body with the `load_skill` tool
+when the task calls for it. Keep triggers short and the body complete: a skill
+is the place for procedures, conventions and examples.
+
+```python
+from importlib.resources import files
+from epy_agent.epy_suite_connect import SkillSpec
+
+REPORT_SKILL = SkillSpec(
+    name="write_report",
+    trigger="Use when asked to draft or restructure a report.",
+    body=lambda: files("my_pkg").joinpath("skills/write_report.md").read_text("utf-8"),
+)
+```
+
+## Discovery
+
+Declare the objects as entry points; epy_agent reads them with
+`importlib.metadata.entry_points`. An entry point may name a spec, an iterable of
+specs, or a function that returns either (the function runs lazily, so import
+heavy modules inside the handlers, not at module level).
+
+```toml
+[project.entry-points."epy_agent.tools"]
+my_pkg = "my_pkg.agent_tools:TOOLS"
+
+[project.entry-points."epy_agent.skills"]
+my_pkg = "my_pkg.agent_skills:SKILLS"
+```
+
+An application that embeds the agent can register directly instead:
+
+```python
+from epy_agent.epy_suite_connect import register_skills, register_tools
+
+register_tools([WORD_COUNT])
+register_skills([REPORT_SKILL])
+```
+
+Names must be unique across everything installed and registered; a clash raises
+`PluginError`. The name `load_skill` is reserved.
+
+## What the agent does with them
+
+- `available_tools()` returns the catalogue (with `load_skill` when any skill
+  exists); `available_skills()` and `skills_prompt()` give the skill list.
+- When the catalogue is larger than `tool_budget` (declared in
+  `_config/_settings/plugins.epyson`), `narrow_tools(tools, request)` keeps the
+  tools whose name and description share the most words with the request, so a
+  small local model sees a short list. Write descriptions that use the words a
+  user would use.
+- `general_guidance()` returns the general prompt text (Markdown writing,
+  asking and answering), declared in `_config/_prompts/`.

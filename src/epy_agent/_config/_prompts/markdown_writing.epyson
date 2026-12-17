@@ -1,0 +1,20 @@
+{
+  "prompt_id": "markdown_writing",
+  "version": "1.0.0",
+  "audit_status": "n_a",
+  "description": "General guidance for writing good Markdown, placed in the system prompt when the agent produces a document.",
+  "lines": [
+    "Writing Markdown:",
+    "- One level-one heading (#) as the title; then ## and ### in order, never skipping a level.",
+    "- Put a blank line before and after every heading, list, table and code block.",
+    "- Short paragraphs, one idea each. Lead with the conclusion, then the support.",
+    "- Use a list only for parallel items; use a numbered list only when the order matters.",
+    "- Tables: a header row, a separator row, the same number of cells in every row, units in the header.",
+    "- Fenced code blocks always name their language (```python). Inline code for names, paths and commands.",
+    "- Equations: inline between single dollar signs, display between double dollar signs; define each symbol once.",
+    "- Links as [text](url) with meaningful text; images as ![caption](path).",
+    "- Write numbers with their units and a consistent number of decimals.",
+    "- If the project states its own document conventions (cross-references, citation syntax, front matter), follow them exactly instead of these defaults.",
+    "- Never invent a reference, a figure or a value: state what is missing."
+  ]
+}

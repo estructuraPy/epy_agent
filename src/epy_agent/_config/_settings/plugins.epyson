@@ -1,0 +1,14 @@
+{
+  "config_id": "plugins",
+  "version": "1.0.0",
+  "audit_status": "n_a",
+  "audit_notes": "Application policy of the plugin mechanism: house settings, no engineering magnitude.",
+  "references": {"entries": []},
+  "description": "Policy of the tool and skill plugin mechanism: how many tools are offered to the model per step, and which general guidance is placed in the system prompt.",
+  "tool_budget": 12,
+  "_tool_budget_comment": "Largest number of tools offered in one step. Above it the agent keeps the tools whose name and description share the most words with the request. Small local models degrade as the tool list grows; raise it for a large hosted model.",
+  "min_token_chars": 3,
+  "_min_token_chars_comment": "Words shorter than this take no part in the lexical match: articles and connectors would match every description.",
+  "guidance_ids": ["markdown_writing", "asking_and_answering"],
+  "_guidance_ids_comment": "Prompt files under _prompts joined, in this order, by general_guidance()."
+}
