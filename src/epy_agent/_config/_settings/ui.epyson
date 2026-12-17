@@ -1,0 +1,49 @@
+{
+  "config_id": "ui",
+  "version": "1.0.0",
+  "audit_status": "n_a",
+  "audit_notes": "Application policy of the agent interface (timings, palette, layout store, labels): house settings, no engineering magnitude.",
+  "references": {"entries": []},
+  "description": "epy_agent interface policy: palette, timings, settings store identity and the es/en labels of the chat, agent map and kanban.",
+  "settings_organization": "epy_agent",
+  "settings_application": "workspace",
+  "layout_key": "workspace_layout",
+  "default_language": "es",
+  "default_theme": "light",
+  "flash_ms": 1200,
+  "elapsed_tick_ms": 1000,
+  "default_splitter_weights": {"chat": 3, "side": 2, "map": 1, "board": 2},
+  "default_panels_shown": {"map": true, "board": true},
+  "themes": {
+    "light": {"window": "#f6f7f9", "surface": "#ffffff", "ink": "#1f2933", "ink_muted": "#6b7785", "accent": "#2563a8", "border": "#d5dae1", "flash": "#ffe9a8", "idle": "#9aa5b1", "running": "#2563a8", "waiting": "#c77d0a", "done": "#2e7d4f", "failed": "#b3261e", "todo": "#9aa5b1", "doing": "#2563a8", "blocked": "#b3261e", "waiting_row": "#fff3cd"},
+    "dark": {"window": "#171a1f", "surface": "#20252c", "ink": "#e6e9ee", "ink_muted": "#9aa5b1", "accent": "#6aa6e8", "border": "#343b45", "flash": "#5c4a12", "idle": "#7b8794", "running": "#6aa6e8", "waiting": "#e0a030", "done": "#58b27c", "failed": "#e5736b", "todo": "#7b8794", "doing": "#6aa6e8", "blocked": "#e5736b", "waiting_row": "#4a3b10"}
+  },
+  "labels": {
+    "es": {
+      "chat": "Chat", "map_title": "Mapa de agentes", "board_title": "Tablero", "show_map": "Mapa", "show_board": "Tablero",
+      "all_agents": "Todos los agentes", "map_agent": "Agente", "map_status": "Estado", "map_task": "Tarea actual",
+      "col_todo": "Pendiente", "col_doing": "En curso", "col_blocked": "Bloqueada", "col_done": "Hecha",
+      "st_idle": "Inactivo", "st_running": "En ejecución", "st_waiting": "Esperando", "st_done": "Terminado", "st_failed": "Fallido",
+      "subtasks": "{done}/{total}", "expand": "Mostrar subtareas", "collapse": "Ocultar subtareas",
+      "input_placeholder": "Escriba un mensaje...", "send": "Enviar", "you": "Usted", "agent": "Agente",
+      "question_title": "El agente pregunta", "answer_placeholder": "Su respuesta...", "answer": "Responder",
+      "confirm_title": "Confirmación requerida", "approve": "Aprobar", "deny": "Denegar", "approved": "Aprobada", "denied": "Denegada",
+      "status_line": "Proveedor: {provider} | Modelo: {model} | Protocolo: {protocol}", "no_model": "sin modelo",
+      "protocol_native": "nativo", "protocol_structured_text": "texto estructurado",
+      "guide_title": "Paso a paso", "guide_1": "1. Escriba la tarea que desea resolver.", "guide_2": "2. Siga el avance en el tablero: cada tarjeta es un paso.", "guide_3": "3. Responda las preguntas y apruebe las acciones que lo requieran."
+    },
+    "en": {
+      "chat": "Chat", "map_title": "Agent map", "board_title": "Board", "show_map": "Map", "show_board": "Board",
+      "all_agents": "All agents", "map_agent": "Agent", "map_status": "Status", "map_task": "Current task",
+      "col_todo": "To do", "col_doing": "In progress", "col_blocked": "Blocked", "col_done": "Done",
+      "st_idle": "Idle", "st_running": "Running", "st_waiting": "Waiting", "st_done": "Finished", "st_failed": "Failed",
+      "subtasks": "{done}/{total}", "expand": "Show subtasks", "collapse": "Hide subtasks",
+      "input_placeholder": "Type a message...", "send": "Send", "you": "You", "agent": "Agent",
+      "question_title": "The agent asks", "answer_placeholder": "Your answer...", "answer": "Answer",
+      "confirm_title": "Confirmation required", "approve": "Approve", "deny": "Deny", "approved": "Approved", "denied": "Denied",
+      "status_line": "Provider: {provider} | Model: {model} | Protocol: {protocol}", "no_model": "no model",
+      "protocol_native": "native", "protocol_structured_text": "structured text",
+      "guide_title": "Step by step", "guide_1": "1. Write the task you want solved.", "guide_2": "2. Follow the progress on the board: each card is a step.", "guide_3": "3. Answer the questions and approve the actions that need it."
+    }
+  }
+}
