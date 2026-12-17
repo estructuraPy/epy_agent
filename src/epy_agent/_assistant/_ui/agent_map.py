@@ -59,6 +59,11 @@ class AgentMapPanel(QWidget):
         self.all_button.clicked.connect(self.clear_filter)
         layout.addWidget(self.all_button)
 
+    def set_theme(self, theme: Theme) -> None:
+        """Repaint the badges with another palette."""
+        self._theme = theme
+        self._paint_all()
+
     # -- data ---------------------------------------------------------
     def load(
         self, agents: list[AgentNode], cards: list[TaskCard]

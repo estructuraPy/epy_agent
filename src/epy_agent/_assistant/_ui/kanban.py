@@ -162,6 +162,11 @@ class KanbanPanel(QWidget):
         self._tick.start()
         self._render()
 
+    def set_theme(self, theme: Theme) -> None:
+        """Use another palette for the cards."""
+        self._theme = theme
+        self._render()
+
     # -- data ---------------------------------------------------------
     def load(self, cards: list[TaskCard]) -> None:
         """Fill the board from a snapshot."""

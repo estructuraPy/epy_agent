@@ -8,6 +8,8 @@
   "settings_organization": "epy_agent",
   "settings_application": "workspace",
   "layout_key": "workspace_layout",
+  "theme_key": "workspace_theme",
+  "thumbnail_size": {"width": 176, "height": 110},
   "default_language": "es",
   "default_theme": "light",
   "flash_ms": 1200,
@@ -30,6 +32,7 @@
       "confirm_title": "Confirmación requerida", "approve": "Aprobar", "deny": "Denegar", "approved": "Aprobada", "denied": "Denegada",
       "status_line": "Proveedor: {provider} | Modelo: {model} | Protocolo: {protocol}", "no_model": "sin modelo",
       "protocol_native": "nativo", "protocol_structured_text": "texto estructurado",
+      "appearance": "Apariencia", "appearance_title": "Elija la apariencia", "theme_light": "Claro", "theme_dark": "Oscuro", "close": "Cerrar",
       "guide_title": "Paso a paso", "guide_1": "1. Escriba la tarea que desea resolver.", "guide_2": "2. Siga el avance en el tablero: cada tarjeta es un paso.", "guide_3": "3. Responda las preguntas y apruebe las acciones que lo requieran."
     },
     "en": {
@@ -43,6 +46,7 @@
       "confirm_title": "Confirmation required", "approve": "Approve", "deny": "Deny", "approved": "Approved", "denied": "Denied",
       "status_line": "Provider: {provider} | Model: {model} | Protocol: {protocol}", "no_model": "no model",
       "protocol_native": "native", "protocol_structured_text": "structured text",
+      "appearance": "Appearance", "appearance_title": "Choose the appearance", "theme_light": "Light", "theme_dark": "Dark", "close": "Close",
       "guide_title": "Step by step", "guide_1": "1. Write the task you want solved.", "guide_2": "2. Follow the progress on the board: each card is a step.", "guide_3": "3. Answer the questions and approve the actions that need it."
     }
   }

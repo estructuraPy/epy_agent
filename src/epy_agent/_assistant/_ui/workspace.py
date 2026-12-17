@@ -26,6 +26,7 @@ from epy_agent._assistant._ui._bridge import (
 from epy_agent._assistant._ui._text import Texts, Theme, load_ui
 from epy_agent._assistant._ui.agent_chat import AgentChat
 from epy_agent._assistant._ui.agent_map import AgentMapPanel
+from epy_agent._assistant._ui.appearance import AppearanceDialog
 from epy_agent._assistant._ui.kanban import KanbanPanel
 from epy_agent._core._loaders._loader import require
 from epy_agent._core._utils._board import BoardEvent, TaskBoard
@@ -67,12 +68,13 @@ class AgentWorkspace(QWidget):
         ui = load_ui()
         self._ui = ui
         self.texts = Texts(language)
-        self.theme = Theme(theme)
-        self.setStyleSheet(self.theme.stylesheet())
         self._settings = settings or QSettings(
             require(ui, "settings_organization"),
             require(ui, "settings_application"),
         )
+        saved = self._settings.value(require(ui, "theme_key"))
+        self.theme = Theme(theme or (str(saved) if saved else None))
+        self.setStyleSheet(self.theme.stylesheet())
         self.board = board
         self.prompts = prompts or PromptBridge(self)
         self.chat = AgentChat(self.texts)
@@ -86,6 +88,9 @@ class AgentWorkspace(QWidget):
         bar.addWidget(self.status_line, 1)
         self.map_toggle = self._toggle_button("show_map", self.map)
         self.board_toggle = self._toggle_button("show_board", self.kanban)
+        self.appearance_button = QPushButton(self.texts.t("appearance"))
+        self.appearance_button.clicked.connect(self.choose_theme)
+        bar.addWidget(self.appearance_button)
         bar.addWidget(self.map_toggle)
         bar.addWidget(self.board_toggle)
         outer.addLayout(bar)
@@ -145,6 +150,23 @@ class AgentWorkspace(QWidget):
         self, tool: str, summary: str, pending: Pending
     ) -> None:
         self.chat.show_confirmation(tool, summary, pending)
+
+    # -- appearance ---------------------------------------------------
+    def apply_theme(self, name: str) -> None:
+        """Switch the palette everywhere and remember the choice."""
+        self.theme = Theme(name)
+        self.setStyleSheet(self.theme.stylesheet())
+        self.map.set_theme(self.theme)
+        self.kanban.set_theme(self.theme)
+        self._settings.setValue(require(self._ui, "theme_key"), name)
+        self._settings.sync()
+
+    def choose_theme(self) -> None:
+        """Open the thumbnail selector and apply the picked theme."""
+        dialog = AppearanceDialog(self.texts, self.theme.name)
+        dialog.exec()
+        if dialog.chosen != self.theme.name:
+            self.apply_theme(dialog.chosen)
 
     # -- layout -------------------------------------------------------
     def _toggle_button(self, key: str, panel: QWidget) -> QPushButton:
