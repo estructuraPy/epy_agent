@@ -8,9 +8,9 @@ from pathlib import Path
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication
 
-from epy_agent._assistant._ui._bridge import PromptBridge
-from epy_agent._assistant._ui.agent_chat import ConfirmCard
-from epy_agent._assistant._ui.workspace import AgentWorkspace
+from epy_agent._assistant._widgets._bridge import PromptBridge
+from epy_agent._assistant._widgets.agent_chat import ConfirmCard
+from epy_agent._assistant._widgets.workspace import AgentWorkspace
 from epy_agent._core._utils._board import AgentNode, TaskBoard
 
 

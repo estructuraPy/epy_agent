@@ -40,8 +40,8 @@ from epy_agent._api import __getattr__ as __getattr__
 
 if TYPE_CHECKING:
     from epy_agent._assistant._sessions.agent_session import AgentSession
-    from epy_agent._assistant._ui.assistant import AssistantPanel
-    from epy_agent._assistant._ui.workspace import AgentWorkspace
+    from epy_agent._assistant._widgets.assistant import AssistantPanel
+    from epy_agent._assistant._widgets.workspace import AgentWorkspace
 
 __version__ = "0.2.0"
 """Single source of the package version; ``pyproject.toml`` reads it."""

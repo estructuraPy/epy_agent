@@ -60,7 +60,7 @@ def test_chat_completion_defaults_to_the_suite_preference(
 def test_create_panel_forwards_every_argument(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import epy_agent._assistant._ui.assistant as ui
+    import epy_agent._assistant._widgets.assistant as ui
 
     received: dict[str, object] = {}
 
@@ -101,7 +101,7 @@ def test_create_panel_forwards_every_argument(
 
 
 def test_the_panel_class_resolves_lazily() -> None:
-    from epy_agent._assistant._ui.assistant import AssistantPanel
+    from epy_agent._assistant._widgets.assistant import AssistantPanel
 
     assert epy_agent.AssistantPanel is AssistantPanel
     with pytest.raises(AttributeError, match="no attribute 'nothing'"):
@@ -127,7 +127,7 @@ def test_panel_available_needs_qt_and_the_panel_module(
     monkeypatch.setattr(
         importlib.util,
         "find_spec",
-        without("epy_agent._assistant._ui.assistant"),
+        without("epy_agent._assistant._widgets.assistant"),
     )
     assert panel_available() is False
 
@@ -180,7 +180,7 @@ def test_complete_request_returns_the_full_response_with_its_tallies(
 def test_create_agent_workspace_forwards_every_argument(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    import epy_agent._assistant._ui.controller as controller
+    import epy_agent._assistant._widgets.controller as controller
 
     received: dict[str, object] = {}
 

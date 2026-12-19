@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QApplication
 
 import epy_agent
 from epy_agent._assistant._chats import list_providers
-from epy_agent._assistant._ui.controller import open_agent_workspace
+from epy_agent._assistant._widgets.controller import open_agent_workspace
 from epy_agent.epy_suite_connect import preferred_model, preferred_provider
 
 __all__ = ["APP_NAME", "build_parser", "main"]

@@ -44,8 +44,8 @@ if TYPE_CHECKING:
         ChatResponse,
     )
     from epy_agent._assistant._sessions.agent_session import AgentSession
-    from epy_agent._assistant._ui.assistant import AssistantPanel
-    from epy_agent._assistant._ui.workspace import AgentWorkspace
+    from epy_agent._assistant._widgets.assistant import AssistantPanel
+    from epy_agent._assistant._widgets.workspace import AgentWorkspace
 
 __all__ = [
     "Agent",
@@ -155,7 +155,7 @@ def create_agent_workspace(
     Returns:
         The workspace widget.
     """
-    from epy_agent._assistant._ui.controller import open_agent_workspace
+    from epy_agent._assistant._widgets.controller import open_agent_workspace
 
     return open_agent_workspace(
         provider,
@@ -189,7 +189,7 @@ def create_panel(
     Returns:
         The assistant panel widget.
     """
-    from epy_agent._assistant._ui.assistant import AssistantPanel
+    from epy_agent._assistant._widgets.assistant import AssistantPanel
 
     return AssistantPanel(
         app_id=app_id,
@@ -208,11 +208,11 @@ def __getattr__(name: str) -> object:
 
         return AgentSession
     if name == "AgentWorkspace":
-        from epy_agent._assistant._ui.workspace import AgentWorkspace
+        from epy_agent._assistant._widgets.workspace import AgentWorkspace
 
         return AgentWorkspace
     if name == "AssistantPanel":
-        from epy_agent._assistant._ui.assistant import AssistantPanel
+        from epy_agent._assistant._widgets.assistant import AssistantPanel
 
         return AssistantPanel
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -224,6 +224,6 @@ def panel_available() -> bool:
 
     return (
         importlib.util.find_spec("PySide6") is not None
-        and importlib.util.find_spec("epy_agent._assistant._ui.assistant")
+        and importlib.util.find_spec("epy_agent._assistant._widgets.assistant")
         is not None
     )

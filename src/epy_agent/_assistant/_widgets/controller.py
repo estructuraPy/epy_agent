@@ -15,7 +15,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal
 
 from epy_agent._assistant._sessions.agent_session import AgentSession
-from epy_agent._assistant._ui.workspace import AgentWorkspace
+from epy_agent._assistant._widgets.workspace import AgentWorkspace
 from epy_agent._core._utils._board import TaskBoard
 
 __all__ = ["AgentController", "open_agent_workspace"]

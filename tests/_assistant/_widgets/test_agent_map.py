@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QApplication
 
-from epy_agent._assistant._ui._text import Texts, Theme
-from epy_agent._assistant._ui.agent_map import AgentMapPanel
+from epy_agent._assistant._widgets._text import Texts, Theme
+from epy_agent._assistant._widgets.agent_map import AgentMapPanel
 from epy_agent._core._utils._board import AgentNode, BoardEvent, TaskBoard
 
 

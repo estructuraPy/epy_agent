@@ -10,7 +10,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 import epy_agent
-from epy_agent._assistant._ui import app
+from epy_agent._assistant._widgets import app
 
 
 class _Workspace:

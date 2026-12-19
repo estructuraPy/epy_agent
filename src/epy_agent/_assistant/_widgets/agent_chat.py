@@ -17,8 +17,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from epy_agent._assistant._ui._bridge import Pending
-from epy_agent._assistant._ui._text import Texts
+from epy_agent._assistant._widgets._bridge import Pending
+from epy_agent._assistant._widgets._text import Texts
 
 __all__ = ["AgentChat", "ConfirmCard", "QuestionCard"]
 

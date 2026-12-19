@@ -96,14 +96,14 @@ if TYPE_CHECKING:
         read_declared,
         render_workflow,
     )
-    from epy_agent._assistant._ui.assistant import AssistantPanel
+    from epy_agent._assistant._widgets.assistant import AssistantPanel
 
 _LAZY = {
     "Agent": "epy_agent._api",
     "AgentSession": "epy_agent._api",
     "AgentWorkspace": "epy_agent._api",
     "AssistantContext": "epy_agent._assistant._sessions.assistant",
-    "AssistantPanel": "epy_agent._assistant._ui.assistant",
+    "AssistantPanel": "epy_agent._assistant._widgets.assistant",
     "AssistantReply": "epy_agent._assistant._sessions.assistant",
     "AssistantSession": "epy_agent._assistant._sessions.assistant",
     "ChatRequest": "epy_agent._assistant._providers.base",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from epy_agent._assistant._ui._text import Texts, Theme, format_elapsed
+from epy_agent._assistant._widgets._text import Texts, Theme, format_elapsed
 
 
 def test_texts_default_and_format() -> None:

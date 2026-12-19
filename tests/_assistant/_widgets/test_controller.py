@@ -16,7 +16,7 @@ from epy_agent._assistant._providers.base import (  # noqa: E402
     ChatRequest,
     ChatResponse,
 )
-from epy_agent._assistant._ui.controller import (  # noqa: E402
+from epy_agent._assistant._widgets.controller import (  # noqa: E402
     AgentController,
     open_agent_workspace,
 )

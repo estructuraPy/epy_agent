@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QApplication
 
-from epy_agent._assistant._ui._bridge import Pending
-from epy_agent._assistant._ui._text import Texts
-from epy_agent._assistant._ui.agent_chat import AgentChat
+from epy_agent._assistant._widgets._bridge import Pending
+from epy_agent._assistant._widgets._text import Texts
+from epy_agent._assistant._widgets.agent_chat import AgentChat
 
 
 def test_guide_and_submit(qapp: QApplication) -> None:

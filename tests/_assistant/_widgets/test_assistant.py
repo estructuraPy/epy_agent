@@ -14,8 +14,8 @@ from epy_agent._assistant._sessions.assistant import (
     AssistantContext,
     AssistantReply,
 )
-from epy_agent._assistant._ui import assistant as ui
-from epy_agent._assistant._ui.assistant import (
+from epy_agent._assistant._widgets import assistant as ui
+from epy_agent._assistant._widgets.assistant import (
     AssistantPanel,
     _clean_proposal,
 )

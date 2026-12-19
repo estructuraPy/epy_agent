@@ -18,16 +18,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from epy_agent._assistant._ui._bridge import (
+from epy_agent._assistant._widgets._bridge import (
     BoardBridge,
     Pending,
     PromptBridge,
 )
-from epy_agent._assistant._ui._text import Texts, Theme, load_ui
-from epy_agent._assistant._ui.agent_chat import AgentChat
-from epy_agent._assistant._ui.agent_map import AgentMapPanel
-from epy_agent._assistant._ui.appearance import AppearanceDialog
-from epy_agent._assistant._ui.kanban import KanbanPanel
+from epy_agent._assistant._widgets._text import Texts, Theme, load_ui
+from epy_agent._assistant._widgets.agent_chat import AgentChat
+from epy_agent._assistant._widgets.agent_map import AgentMapPanel
+from epy_agent._assistant._widgets.appearance import AppearanceDialog
+from epy_agent._assistant._widgets.kanban import KanbanPanel
 from epy_agent._core._loaders._loader import require
 from epy_agent._core._utils._board import BoardEvent, TaskBoard
 

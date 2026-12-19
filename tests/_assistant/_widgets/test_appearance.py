@@ -7,13 +7,13 @@ from pathlib import Path
 from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtWidgets import QApplication
 
-from epy_agent._assistant._ui._text import Texts, Theme
-from epy_agent._assistant._ui.appearance import (
+from epy_agent._assistant._widgets._text import Texts, Theme
+from epy_agent._assistant._widgets.appearance import (
     AppearanceDialog,
     render_thumbnail,
     theme_names,
 )
-from epy_agent._assistant._ui.workspace import AgentWorkspace
+from epy_agent._assistant._widgets.workspace import AgentWorkspace
 from epy_agent._core._utils._board import TaskBoard
 
 

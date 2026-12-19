@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from epy_agent._assistant._ui._text import Texts, Theme, load_ui
+from epy_agent._assistant._widgets._text import Texts, Theme, load_ui
 from epy_agent._core._loaders._loader import require
 
 __all__ = ["AppearanceDialog", "render_thumbnail", "theme_names"]

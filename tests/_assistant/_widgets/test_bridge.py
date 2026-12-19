@@ -6,7 +6,7 @@ import threading
 
 from PySide6.QtWidgets import QApplication
 
-from epy_agent._assistant._ui._bridge import (
+from epy_agent._assistant._widgets._bridge import (
     BoardBridge,
     Pending,
     PromptBridge,
