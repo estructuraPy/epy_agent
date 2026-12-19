@@ -66,12 +66,18 @@ def list_models(provider: str) -> list[str]:
 
 
 def default_model(provider: str) -> str:
-    """Return a provider's first model, or an empty string.
+    """Return the model a provider uses when none is named, or ''.
 
-    A local server may have nothing pulled and a hosted provider may be
-    unreachable. This is a convenience, so a failure is not fatal: the
-    assistant reports it when it tries to send.
+    The provider's declared ``default_model`` wins, so a model that must
+    never be picked by default (Opus) is used only when the user names
+    it. A provider that declares none (a local server, which serves
+    whatever is pulled) gives its first model. A local server may have
+    nothing pulled and a hosted provider may be unreachable; a failure is
+    not fatal: the assistant reports it when it tries to send.
     """
+    declared = str(_registry().get_provider(provider)["default_model"])
+    if declared:
+        return declared
     try:
         models = list_models(provider)
     except (ProviderError, ChatUnavailableError):

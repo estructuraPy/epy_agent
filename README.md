@@ -20,10 +20,10 @@ agent map and a kanban whose cards carry subtasks.
 - The default provider is the local one declared in
   `_config/_settings/app.epyson` (`default_provider`). A provider whose
   catalog entry declares `"hosting": "hosted"` (DeepSeek, for example)
-  is used only after the user approves the `use_hosted_provider` card;
-  without approval nothing leaves the machine.
-- Models matching `refused_model_patterns` (Opus) are never used; when no
-  model is named the first allowed model of the provider is taken.
+  is used only after the user approves the `use_hosted_provider` card,
+  once per message; without approval nothing leaves the machine.
+- A model nobody named is the provider's declared `default_model`, so
+  Opus is never a default: it runs only when the user selects it.
 - The door tools reach every installed suite library through its
   `epy_suite_connect`: `list_doors`, `describe_door` and `call_door`
   (each call needs approval). Libraries are discovered, never listed.

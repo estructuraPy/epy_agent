@@ -4,7 +4,8 @@ The provider is the one the suite prefers: a choice stored by ePy Studio, or
 the local provider declared in ``_config``. A hosted provider (DeepSeek, for
 example) is used only when named with ``--provider`` or stored by the user,
 and even then only after the user approves it in the workspace (the
-session's approval gate). A model the policy refuses (Opus) is never used.
+session's approval gate, asked for each message). Opus is never a default:
+it runs only when the user names it.
 """
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--model",
         help=(
             "Model for this run. Without it, the stored model or the "
-            "provider's first model the policy allows applies."
+            "provider's declared default model applies."
         ),
     )
     parser.add_argument(

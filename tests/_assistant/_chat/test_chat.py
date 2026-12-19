@@ -100,3 +100,7 @@ def test_complete_uses_the_declared_token_budget_by_default(
     assert http.sent[0]["body"]["options"] == {
         "num_predict": chat.DEFAULT_MAX_TOKENS
     }
+
+
+def test_a_declared_default_model_wins_over_the_roster_order() -> None:
+    assert default_model("anthropic") == "claude-sonnet-5-5"

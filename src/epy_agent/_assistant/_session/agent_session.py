@@ -7,12 +7,12 @@ door tools that reach every installed suite library through its
 included) publish through the plugin mechanism, a
 confirmation callback, and the task board to subscribe to.
 
-Two owner policies are enforced here, both declared in
-``_config/_settings/app.epyson``: a model matching
-``refused_model_patterns`` is never used, and a provider whose catalog
-entry declares ``hosting: hosted`` is used only after the user approves it
-through the confirmation callback (the approval gate); without a callback
-or without approval nothing is sent.
+The default provider is the local one; a model named by nobody is the
+provider's declared default, so Opus runs only when the user selects it.
+A provider whose catalog entry declares ``hosting: hosted`` is used only
+after the user approves it through the confirmation callback, once per
+message sent (the approval gate); without a callback or without approval
+nothing is sent.
 """
 
 from __future__ import annotations
@@ -30,30 +30,12 @@ from epy_agent._assistant._loop._tools import builtin_tools
 from epy_agent._assistant._providers import registry
 from epy_agent._assistant._providers._tooling import tool_protocol
 from epy_agent._assistant._providers.base import ChatRequest, ChatResponse
-from epy_agent._assistant._providers.errors import (
-    ProviderError,
-    ProviderNotApprovedError,
-)
+from epy_agent._assistant._providers.errors import ProviderNotApprovedError
 from epy_agent._core._loaders._loader import load_settings, require
 from epy_agent._core._utils._board import TaskBoard
 from epy_agent.epy_suite_connect._adapters import available_tools
 
-__all__ = ["AgentSession", "refused_by"]
-
-
-def refused_by(model: str) -> str | None:
-    """Return the declared pattern that refuses ``model``, else ``None``."""
-    patterns = require(load_settings("app"), "refused_model_patterns")
-    return next((str(p) for p in patterns if str(p) in model), None)
-
-
-def _first_allowed(provider: str) -> str:
-    """Return the provider's first model that no policy refuses, or ''."""
-    try:
-        models = chat.list_models(provider)
-    except (ProviderError, chat.ChatUnavailableError):
-        return ""
-    return next((m for m in models if refused_by(m) is None), "")
+__all__ = ["AgentSession"]
 
 
 class AgentSession:
@@ -75,21 +57,13 @@ class AgentSession:
         """Build the agent for ``provider`` and ``model``.
 
         Raises:
-            ValueError: If no model is given and the provider has none,
-                or the model is refused by policy.
+            ValueError: If no model is given and the provider has none.
             ProviderError: If the provider declares no tool protocol.
         """
-        chosen = model.strip() or _first_allowed(provider)
+        chosen = model.strip() or chat.default_model(provider)
         if not chosen:
             raise ValueError(
                 f"the provider {provider!r} has no model selected; choose one."
-            )
-        pattern = refused_by(chosen)
-        if pattern is not None:
-            raise ValueError(
-                f"the model {chosen!r} is refused for the agent: it matches "
-                f"{pattern!r} in refused_model_patterns "
-                f"(_config/_settings/app.epyson); choose another model."
             )
         entry = registry.get_provider(provider)
         self.provider = provider
@@ -154,6 +128,7 @@ class AgentSession:
         text = message.strip()
         if not text:
             raise ValueError("the message is empty.")
+        self.approved = not self.hosted
         return self._agent.run(text)
 
     def answer(self, text: str) -> None:

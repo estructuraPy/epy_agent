@@ -15,6 +15,7 @@ from epy_agent._assistant._providers.errors import (
 )
 from epy_agent._assistant._session import agent_session as module
 from epy_agent._assistant._session.agent_session import AgentSession
+from epy_agent.epy_suite_connect import preferred_provider
 
 
 def answer(text: str) -> ChatResponse:
@@ -84,23 +85,23 @@ def test_questions_flow_through_the_session(tmp_path: Path) -> None:
     assert session.dialogue.cancelled
 
 
-def test_an_opus_model_is_refused_by_name(tmp_path: Path) -> None:
-    assert module.refused_by("claude-opus-5-5") == "claude-opus"
-    assert module.refused_by("claude-sonnet-5-5") is None
-    with pytest.raises(ValueError, match="refused_model_patterns"):
-        AgentSession("anthropic", "claude-opus-5-5", project_root=tmp_path)
-
-
-def test_the_first_model_skips_a_refused_one(
+def test_the_default_provider_is_local_and_opus_only_when_selected(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    monkeypatch.setenv("EPY_SUITE_HOME", str(tmp_path / "suite"))
+    assert preferred_provider() == "ollama"
     monkeypatch.setattr(
-        module.chat,
-        "list_models",
+        registry,
+        "fetch_models",
         lambda provider: ["claude-opus-5-5", "claude-sonnet-5-5"],
     )
-    session = AgentSession("anthropic", "", project_root=tmp_path)
-    assert session.model == "claude-sonnet-5-5"
+    by_default = AgentSession("anthropic", "", project_root=tmp_path)
+    assert by_default.model == "claude-sonnet-5-5"
+    chosen = AgentSession(
+        "anthropic", "claude-opus-5-5", project_root=tmp_path
+    )
+    assert chosen.model == "claude-opus-5-5"
+    assert chosen.hosted is True and chosen.approved is False
 
 
 @pytest.mark.parametrize(
@@ -172,9 +173,13 @@ def test_a_denied_hosted_provider_sends_nothing_and_asks_again(
     assert len(asked) == 2
 
 
-def test_an_approved_hosted_provider_is_asked_once(
-    sent: list[ChatRequest], tmp_path: Path
+def test_an_approved_hosted_provider_is_asked_once_per_message(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    def complete(provider: str, request: ChatRequest) -> ChatResponse:
+        return answer('{"tool": "final", "answer": "done"}')
+
+    monkeypatch.setattr(registry, "complete", complete)
     asked: list[str] = []
 
     def approve(tool: str, arguments: dict[str, object]) -> bool:
@@ -184,6 +189,7 @@ def test_an_approved_hosted_provider_is_asked_once(
     session = AgentSession(
         "deepseek", "deepseek-v4-flash", project_root=tmp_path, confirm=approve
     )
-    assert session.send("list files") == "listed ok"
-    assert asked.count("use_hosted_provider") == 1
+    assert session.send("first") == "done"
+    assert session.send("second") == "done"
+    assert asked.count("use_hosted_provider") == 2
     assert session.approved is True
