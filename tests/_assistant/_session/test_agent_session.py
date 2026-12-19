@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from epy_agent._assistant._chat import ChatUnavailableError
+from epy_agent._assistant._chats import ChatUnavailableError
 from epy_agent._assistant._providers import registry
 from epy_agent._assistant._providers.base import ChatRequest, ChatResponse
 from epy_agent._assistant._providers.errors import (

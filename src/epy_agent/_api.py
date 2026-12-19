@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from epy_agent._assistant._chat import (
+from epy_agent._assistant._chats import (
     ChatUnavailableError,
     available,
     complete,
