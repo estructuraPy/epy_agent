@@ -1,7 +1,8 @@
 """The one public API module of epy_agent.
 
 ``epy_agent/__init__.py`` only re-exports the names defined or gathered
-here. The Qt panel is resolved lazily, so importing the package never
+here, the user-editable configuration included (list, read, write,
+reset). The Qt panel is resolved lazily, so importing the package never
 imports Qt.
 """
 
@@ -22,6 +23,20 @@ from epy_agent._assistant._chat import (
     preferred_provider,
 )
 from epy_agent._assistant._loop._agent import Agent, Tool, ToolAction
+from epy_agent._core._loaders._loader import (
+    ConfigEntryError,
+    clear_config_caches,
+    config_catalogue,
+    config_categories,
+    config_schema,
+    list_config,
+    read_config,
+    remove_config,
+    reset_config,
+    set_config_value,
+    user_config_home,
+    write_config,
+)
 
 if TYPE_CHECKING:
     from epy_agent._assistant._providers.base import (
@@ -38,20 +53,32 @@ __all__ = [
     "AgentWorkspace",
     "AssistantPanel",
     "ChatUnavailableError",
+    "ConfigEntryError",
     "Tool",
     "ToolAction",
     "available",
     "chat_completion",
+    "clear_config_caches",
     "complete",
     "complete_request",
+    "config_catalogue",
+    "config_categories",
+    "config_schema",
     "create_agent_workspace",
     "create_panel",
     "default_model",
+    "list_config",
     "list_models",
     "list_providers",
     "panel_available",
     "preferred_model",
     "preferred_provider",
+    "read_config",
+    "remove_config",
+    "reset_config",
+    "set_config_value",
+    "user_config_home",
+    "write_config",
 ]
 
 

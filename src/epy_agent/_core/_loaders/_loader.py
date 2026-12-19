@@ -18,14 +18,23 @@ renamed file cannot silently resolve as another::
 
 Mapping catalogs also carry ``version``, ``description`` and
 ``audit_status``; :func:`_validate_header` enforces all three.
+
+User edits
+----------
+The files are read through the suite's ``ConfigStore`` (the
+``epy_kepygit`` door): a user may add, remove or edit an entry, and the
+edit lives in a key-level overlay under :func:`user_config_home`, never in
+the shipped package. The store's functions are published unchanged on the
+door and the public API.
 """
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any, cast
+
+from epy_kepygit.epy_suite_connect import ConfigEntryError, ConfigStore
 
 #: Identity keys that frame a settings catalog without being policy.
 _SETTINGS_FRAME_KEYS = (
@@ -52,8 +61,50 @@ def get_config_dir() -> Path:
     return Path(__file__).resolve().parents[2] / "_config"
 
 
+_STORE = ConfigStore("epy_agent", get_config_dir())
+
+config_file = _STORE.file
+config_glob = _STORE.glob
+read_epyson = _STORE.read_file
+config_categories = _STORE.categories
+config_catalogue = _STORE.catalogue
+list_config = _STORE.list_config
+read_config = _STORE.read_config
+write_config = _STORE.write_config
+set_config_value = _STORE.set_config_value
+reset_config = _STORE.reset_config
+remove_config = _STORE.remove_config
+config_schema = _STORE.config_schema
+user_config_home = _STORE.user_home
+clear_config_caches = _STORE.clear_caches
+
+__all__ = [
+    "ConfigEntryError",
+    "clear_config_caches",
+    "config_catalogue",
+    "config_file",
+    "config_glob",
+    "config_categories",
+    "config_schema",
+    "default_mapping_id",
+    "get_config_dir",
+    "list_config",
+    "load_mapping",
+    "load_settings",
+    "read_config",
+    "read_epyson",
+    "remove_config",
+    "require",
+    "reset_config",
+    "set_config_value",
+    "user_config_home",
+    "write_config",
+]
+
+
 def _read(path: Path) -> dict[str, Any]:
-    """Parse one epyson file, or raise naming the path that is missing."""
+    """Parse one epyson file (with the user's overlay), or raise naming it."""
+    path = _STORE.file(path)
     if not path.is_file():
         raise FileNotFoundError(
             f"epyson catalog not found: {path}. Every value epy_agent "
@@ -61,15 +112,14 @@ def _read(path: Path) -> dict[str, Any]:
             f"A missing bundled catalog means a broken install -- "
             f"reinstall the application."
         )
-    with path.open(encoding="utf-8") as handle:
-        data: object = json.load(handle)
+    data: object = _STORE.read_file(path)
     if not isinstance(data, dict):
         raise ValueError(
             f"epyson {path} must contain a JSON object at the top level, "
             f"got {type(data).__name__}."
         )
     # A JSON object always yields str keys; cast states that
-    # invariant across the dynamic boundary json.load sits on.
+    # invariant across the dynamic boundary the JSON reader sits on.
     return cast("dict[str, Any]", data)
 
 
@@ -227,14 +277,14 @@ def default_mapping_id(role: str) -> str:
         ValueError: When the file does not carry the expected
             ``mapping_id``, or has no ``recommended`` map.
     """
-    path = get_config_dir() / "_mappings" / "defaults.epyson"
+    path = _STORE.file(get_config_dir() / "_mappings" / "defaults.epyson")
     if not path.is_file():
         raise KeyError(
             f"no preselection catalog at {path}. Every value this "
             f"application reads comes from _config/; a missing bundled "
             f"catalog means a broken install."
         )
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = _STORE.read_file(path)
     if data.get("mapping_id") != "defaults":
         raise ValueError(
             f"{path} must carry 'mapping_id': 'defaults' -- a "

@@ -115,3 +115,16 @@ def http(monkeypatch: pytest.MonkeyPatch) -> FakeHttp:
         base, "time", types.SimpleNamespace(sleep=fake.sleeps.append)
     )
     return fake
+
+
+@pytest.fixture(autouse=True)
+def _config_home(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep every test away from the user's real configuration overlay."""
+    from epy_agent._core._loaders import _loader
+
+    monkeypatch.setenv(
+        "EPY_AGENT_CONFIG_HOME", str(tmp_path_factory.mktemp("config_home"))
+    )
+    _loader.clear_config_caches()

@@ -175,3 +175,25 @@ def test_an_unknown_role_lists_the_declared_ones(config: Path) -> None:
     )
     with pytest.raises(KeyError, match="declares: a, b"):
         _loader.default_mapping_id("zzz")
+
+
+def test_an_overlay_edit_wins_and_leaves_the_shipped_file() -> None:
+    shipped = _loader.get_config_dir() / "_settings" / "agent.epyson"
+    before = shipped.read_bytes()
+    _loader.set_config_value("_settings", "agent", "max_steps", 3)
+    assert _loader.load_settings("agent")["max_steps"] == 3
+    assert shipped.read_bytes() == before
+    assert _loader.reset_config("_settings", "agent")
+    assert _loader.load_settings("agent")["max_steps"] != 3
+
+
+def test_an_added_entry_loads_and_a_removed_one_alone_is_refused() -> None:
+    _loader.write_config(
+        "_settings", "extra", {"setting_id": "extra", "limit": 2}
+    )
+    assert "extra" in _loader.list_config("_settings")
+    assert _loader.load_settings("extra") == {"limit": 2}
+    _loader.remove_config("_settings", "ui")
+    with pytest.raises(FileNotFoundError, match="ui"):
+        _loader.load_settings("ui")
+    assert _loader.load_settings("agent")["max_steps"] > 0

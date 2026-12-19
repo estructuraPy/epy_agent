@@ -222,3 +222,14 @@ def test_the_door_publishes_the_image_attachment() -> None:
     from epy_agent.epy_suite_connect import ImageAttachment as Door
 
     assert Door is ImageAttachment
+
+
+def test_the_api_and_the_door_publish_the_configuration() -> None:
+    import epy_agent
+    import epy_agent.epy_suite_connect as door
+    from epy_agent._core._loaders import _loader
+
+    for name in ("list_config", "write_config", "user_config_home"):
+        assert getattr(epy_agent, name) is getattr(_loader, name)
+        assert getattr(door, name) is getattr(_loader, name)
+    assert "_settings" in epy_agent.config_categories()

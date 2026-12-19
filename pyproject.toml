@@ -12,6 +12,7 @@ license = {text = "MIT"}
 authors = [{name = "Ing. Angel Navarro-Mora M.Sc."}]
 dependencies = [
     "epy_export @ git+https://github.com/estructuraPy/epy_export.git",
+    "epy_kepygit @ git+https://github.com/estructuraPy/epy_kepygit.git",
     "keyring>=24",
 ]
 

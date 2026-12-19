@@ -9,23 +9,27 @@ and how to ask and answer well.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any, cast
 
-from epy_agent._core._loaders._loader import get_config_dir, require
+from epy_agent._core._loaders._loader import (
+    config_file,
+    config_glob,
+    get_config_dir,
+    read_epyson,
+    require,
+)
 
 __all__ = ["general_guidance"]
 
 
 def _read_prompt(prompt_id: str) -> str:
     """Return the text of one prompt file, checking its identity."""
-    path: Path = get_config_dir() / "_prompts" / f"{prompt_id}.epyson"
+    shipped = get_config_dir() / "_prompts" / f"{prompt_id}.epyson"
+    path: Path = config_file(shipped)
     if not path.is_file():
         raise FileNotFoundError(f"prompt file not found: {path}")
-    data = cast(
-        "dict[str, Any]", json.loads(path.read_text(encoding="utf-8"))
-    )
+    data = cast("dict[str, Any]", read_epyson(path))
     if next(iter(data), None) != "prompt_id" or data["prompt_id"] != prompt_id:
         raise ValueError(
             f"{path}: 'prompt_id' must be the first key and equal the file "
@@ -43,5 +47,5 @@ def general_guidance() -> str:
         line, in file-name order.
     """
     folder = get_config_dir() / "_prompts"
-    ids = sorted(path.stem for path in folder.glob("*.epyson"))
+    ids = sorted(path.stem for path in config_glob(folder, "*.epyson"))
     return "\n\n".join(_read_prompt(prompt_id) for prompt_id in ids)
