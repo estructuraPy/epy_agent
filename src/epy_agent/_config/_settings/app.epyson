@@ -1,5 +1,5 @@
 {
-  "config_id": "app",
+  "setting_id": "app",
   "version": "1.0.0",
   "audit_status": "n_a",
   "audit_notes": "Application policy of epy_draft (timeouts, thresholds, defaults, limits): house settings, no engineering magnitude.",

@@ -8,12 +8,13 @@ names what is missing.
 
 Layout and primary keys
 -----------------------
-Every catalog declares a primary key whose value must equal its filename
-stem, so a mis-copied or renamed file cannot silently resolve as
-another::
+Every catalog declares, as its FIRST key, the singular of its folder plus
+``_id``, and its value must equal the filename stem, so a mis-copied or
+renamed file cannot silently resolve as another::
 
-    _config/_settings/<id>.epyson   -> "config_id"   == stem
+    _config/_settings/<id>.epyson   -> "setting_id"  == stem
     _config/_mappings/<id>.epyson   -> "mapping_id"  == stem
+    _config/_prompts/<id>.epyson    -> "prompt_id"   == stem
 
 Mapping catalogs also carry ``version``, ``description`` and
 ``audit_status``; :func:`_validate_header` enforces all three.
@@ -28,7 +29,7 @@ from typing import Any, cast
 
 #: Identity keys that frame a settings catalog without being policy.
 _SETTINGS_FRAME_KEYS = (
-    "config_id",
+    "setting_id",
     "version",
     "audit_status",
     "audit_notes",
@@ -75,8 +76,14 @@ def _read(path: Path) -> dict[str, Any]:
 def _validate_id(
     data: dict[str, Any], key: str, stem: str, path: Path
 ) -> None:
-    """Check the catalog's primary key against its own filename stem."""
-    value = data.get(key)
+    """Check the catalog's primary key: first, and equal to the stem."""
+    first = next(iter(data), None)
+    if first != key:
+        raise ValueError(
+            f"epyson id key in {path}: the first key must be {key!r}, "
+            f"found {first!r}."
+        )
+    value = data[key]
     if value != stem:
         raise ValueError(
             f"epyson id mismatch in {path}: expected {key!r} == {stem!r}, "
@@ -130,14 +137,14 @@ def load_settings(name: str) -> dict[str, Any]:
     preselection, and lives in ``_mappings/defaults.epyson``.
 
     Args:
-        name: Filename stem, which must equal the file's ``config_id``.
+        name: Filename stem, which must equal the file's ``setting_id``.
 
     Returns:
         The policy keys, without the identity frame or the ``_`` prose.
     """
     path = get_config_dir() / "_settings" / f"{name}.epyson"
     data = _read(path)
-    _validate_id(data, "config_id", name, path)
+    _validate_id(data, "setting_id", name, path)
     # The policy, not the document: identity metadata and the prose
     # siblings are the file's frame, and a caller that iterates the
     # policy must not walk over them.

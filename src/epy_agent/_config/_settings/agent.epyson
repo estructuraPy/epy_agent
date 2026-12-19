@@ -1,5 +1,5 @@
 {
-  "config_id": "agent",
+  "setting_id": "agent",
   "version": "1.0.0",
   "audit_status": "n_a",
   "audit_notes": "Application policy of the agent loop (step limits, context budget, wording of the system prompt): house settings, no engineering magnitude.",

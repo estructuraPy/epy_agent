@@ -39,7 +39,7 @@ def test_the_config_dir_holds_the_bundled_catalogs() -> None:
 def test_bundled_settings_drop_the_frame_and_the_prose() -> None:
     policy = _loader.load_settings("provider_transport")
     assert {"timeout_s", "retry_attempts"} <= set(policy)
-    assert "config_id" not in policy
+    assert "setting_id" not in policy
     assert "_note" not in policy
     assert "description" not in policy
 
@@ -66,7 +66,7 @@ def test_a_catalog_that_is_not_an_object_is_refused(config: Path) -> None:
 def test_a_renamed_catalog_does_not_resolve_as_another(
     config: Path,
 ) -> None:
-    _write(config, "_settings/copy.epyson", {"config_id": "original"})
+    _write(config, "_settings/copy.epyson", {"setting_id": "original"})
     with pytest.raises(ValueError, match="id mismatch"):
         _loader.load_settings("copy")
     _write(config, "_mappings/copy.epyson", {**_GOOD_HEADER})
@@ -74,11 +74,17 @@ def test_a_renamed_catalog_does_not_resolve_as_another(
         _loader.load_mapping("copy")
 
 
+def test_the_id_key_must_come_first(config: Path) -> None:
+    _write(config, "_settings/late.epyson", {"limit": 3, "setting_id": "late"})
+    with pytest.raises(ValueError, match="first key must be 'setting_id'"):
+        _loader.load_settings("late")
+
+
 def test_a_settings_catalog_keeps_only_the_policy(config: Path) -> None:
     _write(
         config,
         "_settings/s.epyson",
-        {"config_id": "s", "version": "1.0.0", "_c": "prose", "limit": 3},
+        {"setting_id": "s", "version": "1.0.0", "_c": "prose", "limit": 3},
     )
     assert _loader.load_settings("s") == {"limit": 3}
 
@@ -99,14 +105,14 @@ def test_a_mapping_with_a_bad_header_is_refused(
     _write(
         config,
         "_mappings/m.epyson",
-        {**_GOOD_HEADER, **change, "mapping_id": "m"},
+        {"mapping_id": "m", **_GOOD_HEADER, **change},
     )
     with pytest.raises(ValueError, match=message):
         _loader.load_mapping("m")
 
 
 def test_a_mapping_with_a_good_header_loads(config: Path) -> None:
-    _write(config, "_mappings/m.epyson", {**_GOOD_HEADER, "mapping_id": "m"})
+    _write(config, "_mappings/m.epyson", {"mapping_id": "m", **_GOOD_HEADER})
     assert _loader.load_mapping("m")["mapping_id"] == "m"
 
 

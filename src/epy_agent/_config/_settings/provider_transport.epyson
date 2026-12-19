@@ -1,5 +1,5 @@
 {
-  "config_id": "provider_transport",
+  "setting_id": "provider_transport",
   "version": "1.0.0",
   "audit_status": "n_a",
   "audit_notes": "Application policy of the provider transport (timeouts, retries, error-body bound): house settings, no engineering magnitude. Values taken from epy_draft's provider_transport catalog, where they were measured.",
