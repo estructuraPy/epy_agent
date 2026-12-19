@@ -16,7 +16,7 @@ from epy_agent import (
     list_models,
     list_providers,
 )
-from epy_agent._assistant import _chat as chat
+from epy_agent._assistant import _chats as chat
 
 if TYPE_CHECKING:
     from tests.conftest import FakeHttp

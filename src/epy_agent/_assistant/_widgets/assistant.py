@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from epy_agent._assistant import _chat as chat
+from epy_agent._assistant import _chats as chat
 from epy_agent._assistant._sessions.assistant import (
     AssistantContext,
     AssistantReply,

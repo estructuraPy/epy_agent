@@ -9,7 +9,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from epy_agent import create_panel
-from epy_agent._assistant import _chat as chat
+from epy_agent._assistant import _chats as chat
 from epy_agent._assistant._sessions.assistant import (
     AssistantContext,
     AssistantReply,

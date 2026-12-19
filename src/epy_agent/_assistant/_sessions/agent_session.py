@@ -22,7 +22,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from epy_agent._assistant import _chat as chat
+from epy_agent._assistant import _chats as chat
 from epy_agent._assistant._loops._agent import Agent, Confirm
 from epy_agent._assistant._loops._dialogue import Dialogue
 from epy_agent._assistant._loops._doors import door_tools

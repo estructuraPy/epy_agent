@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from epy_agent._assistant import _chat as chat
+from epy_agent._assistant import _chats as chat
 from epy_agent._assistant._sessions.assistant import (
     MAX_CONTEXT_CHARS,
     MAX_HISTORY_CHARS,
