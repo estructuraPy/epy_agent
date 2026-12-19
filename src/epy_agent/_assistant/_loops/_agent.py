@@ -29,8 +29,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from epy_agent._assistant._loop._dialogue import CancelledError, Dialogue
-from epy_agent._assistant._loop._schema import validate
+from epy_agent._assistant._loops._dialogue import CancelledError, Dialogue
+from epy_agent._assistant._loops._schema import validate
 from epy_agent._assistant._providers import _tooling
 from epy_agent._assistant._providers.base import ChatRequest, ChatResponse
 from epy_agent._assistant._session.guide import (

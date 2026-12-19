@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from epy_agent._assistant._loop._doors import door_tools, find_doors
+from epy_agent._assistant._loops._doors import door_tools, find_doors
 from epy_agent.epy_suite_connect._adapters import ToolSpec
 
 _DOOR = '''"""Door of a fake suite library."""
@@ -109,7 +109,7 @@ def test_a_finder_without_a_path_is_skipped(
         ispkg = True
 
     monkeypatch.setattr(
-        "epy_agent._assistant._loop._doors.pkgutil.iter_modules",
+        "epy_agent._assistant._loops._doors.pkgutil.iter_modules",
         lambda: [Info()],
     )
     assert find_doors("zz_", "epy_suite_connect") == []

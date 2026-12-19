@@ -22,7 +22,7 @@ from epy_agent._assistant._chats import (
     preferred_model,
     preferred_provider,
 )
-from epy_agent._assistant._loop._agent import Agent, Tool, ToolAction
+from epy_agent._assistant._loops._agent import Agent, Tool, ToolAction
 from epy_agent._core._loaders._loader import (
     ConfigEntryError,
     clear_config_caches,

@@ -10,7 +10,7 @@ import pytest
 
 import epy_agent
 from epy_agent import Agent, Tool, ToolAction
-from epy_agent._assistant._loop import _agent as agent_mod
+from epy_agent._assistant._loops import _agent as agent_mod
 from epy_agent._assistant._providers.base import ChatRequest, ChatResponse
 from epy_agent._assistant._providers.errors import ProviderError
 from epy_agent._core._loaders._loader import load_settings

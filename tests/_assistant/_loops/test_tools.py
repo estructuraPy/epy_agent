@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from epy_agent._assistant._loop._tools import (
+from epy_agent._assistant._loops._tools import (
     builtin_tools,
     lint_markdown,
     resolve_inside,

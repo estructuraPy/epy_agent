@@ -23,10 +23,10 @@ from pathlib import Path
 from typing import Any
 
 from epy_agent._assistant import _chat as chat
-from epy_agent._assistant._loop._agent import Agent, Confirm
-from epy_agent._assistant._loop._dialogue import Dialogue
-from epy_agent._assistant._loop._doors import door_tools
-from epy_agent._assistant._loop._tools import builtin_tools
+from epy_agent._assistant._loops._agent import Agent, Confirm
+from epy_agent._assistant._loops._dialogue import Dialogue
+from epy_agent._assistant._loops._doors import door_tools
+from epy_agent._assistant._loops._tools import builtin_tools
 from epy_agent._assistant._providers import registry
 from epy_agent._assistant._providers._tooling import tool_protocol
 from epy_agent._assistant._providers.base import ChatRequest, ChatResponse

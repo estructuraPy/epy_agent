@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from epy_agent._assistant._loop._schema import validate
+from epy_agent._assistant._loops._schema import validate
 
 SCHEMA: dict[str, Any] = {
     "type": "object",

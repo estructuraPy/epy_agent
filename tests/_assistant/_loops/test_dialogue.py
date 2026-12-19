@@ -6,7 +6,7 @@ import threading
 
 import pytest
 
-from epy_agent._assistant._loop._dialogue import CancelledError, Dialogue
+from epy_agent._assistant._loops._dialogue import CancelledError, Dialogue
 
 
 def test_answer_without_a_question_is_refused() -> None:
