@@ -87,12 +87,12 @@ if TYPE_CHECKING:
         fetch_models,
         get_provider,
     )
-    from epy_agent._assistant._session.assistant import (
+    from epy_agent._assistant._sessions.assistant import (
         AssistantContext,
         AssistantReply,
         AssistantSession,
     )
-    from epy_agent._assistant._session.guide import (
+    from epy_agent._assistant._sessions.guide import (
         read_declared,
         render_workflow,
     )
@@ -102,10 +102,10 @@ _LAZY = {
     "Agent": "epy_agent._api",
     "AgentSession": "epy_agent._api",
     "AgentWorkspace": "epy_agent._api",
-    "AssistantContext": "epy_agent._assistant._session.assistant",
+    "AssistantContext": "epy_agent._assistant._sessions.assistant",
     "AssistantPanel": "epy_agent._assistant._ui.assistant",
-    "AssistantReply": "epy_agent._assistant._session.assistant",
-    "AssistantSession": "epy_agent._assistant._session.assistant",
+    "AssistantReply": "epy_agent._assistant._sessions.assistant",
+    "AssistantSession": "epy_agent._assistant._sessions.assistant",
     "ChatRequest": "epy_agent._assistant._providers.base",
     "ChatResponse": "epy_agent._assistant._providers.base",
     "ChatUnavailableError": "epy_agent._api",
@@ -139,9 +139,9 @@ _LAZY = {
     "list_providers": "epy_agent._api",
     "panel_available": "epy_agent._api",
     "read_config": "epy_agent._api",
-    "read_declared": "epy_agent._assistant._session.guide",
+    "read_declared": "epy_agent._assistant._sessions.guide",
     "remove_config": "epy_agent._api",
-    "render_workflow": "epy_agent._assistant._session.guide",
+    "render_workflow": "epy_agent._assistant._sessions.guide",
     "requires_key": "epy_agent._assistant._providers.credentials",
     "reset_config": "epy_agent._api",
     "resolve_key": "epy_agent._assistant._providers.credentials",

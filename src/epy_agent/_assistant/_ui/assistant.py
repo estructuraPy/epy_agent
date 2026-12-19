@@ -21,12 +21,12 @@ from PySide6.QtWidgets import (
 )
 
 from epy_agent._assistant import _chat as chat
-from epy_agent._assistant._session.assistant import (
+from epy_agent._assistant._sessions.assistant import (
     AssistantContext,
     AssistantReply,
     AssistantSession,
 )
-from epy_agent._assistant._session.guide import read_declared
+from epy_agent._assistant._sessions.guide import read_declared
 
 __all__ = ["AssistantPanel"]
 

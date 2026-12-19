@@ -43,7 +43,7 @@ if TYPE_CHECKING:
         ChatRequest,
         ChatResponse,
     )
-    from epy_agent._assistant._session.agent_session import AgentSession
+    from epy_agent._assistant._sessions.agent_session import AgentSession
     from epy_agent._assistant._ui.assistant import AssistantPanel
     from epy_agent._assistant._ui.workspace import AgentWorkspace
 
@@ -204,7 +204,7 @@ def create_panel(
 def __getattr__(name: str) -> object:
     """Resolve the Qt panel lazily, so the core imports without Qt."""
     if name == "AgentSession":
-        from epy_agent._assistant._session.agent_session import AgentSession
+        from epy_agent._assistant._sessions.agent_session import AgentSession
 
         return AgentSession
     if name == "AgentWorkspace":

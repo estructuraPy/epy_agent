@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from epy_agent._assistant import _chat as chat
-from epy_agent._assistant._session.guide import Stage, Step, render_workflow
+from epy_agent._assistant._sessions.guide import Stage, Step, render_workflow
 
 __all__ = [
     "AssistantContext",

@@ -39,7 +39,7 @@ from epy_agent._api import (
 from epy_agent._api import __getattr__ as __getattr__
 
 if TYPE_CHECKING:
-    from epy_agent._assistant._session.agent_session import AgentSession
+    from epy_agent._assistant._sessions.agent_session import AgentSession
     from epy_agent._assistant._ui.assistant import AssistantPanel
     from epy_agent._assistant._ui.workspace import AgentWorkspace
 

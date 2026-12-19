@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication
 
 from epy_agent import create_panel
 from epy_agent._assistant import _chat as chat
-from epy_agent._assistant._session.assistant import (
+from epy_agent._assistant._sessions.assistant import (
     AssistantContext,
     AssistantReply,
 )
@@ -365,7 +365,7 @@ def test_a_wrong_kind_of_answer_is_refused(
 def test_the_worker_reports_success_and_failure_on_its_signals(
     app: QApplication, backend: _Backend
 ) -> None:
-    from epy_agent._assistant._session.assistant import AssistantSession
+    from epy_agent._assistant._sessions.assistant import AssistantSession
 
     session = AssistantSession(
         app_id="a", profile="p", provider="alpha", model="m"

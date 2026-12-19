@@ -33,7 +33,7 @@ from epy_agent._assistant._loops._dialogue import CancelledError, Dialogue
 from epy_agent._assistant._loops._schema import validate
 from epy_agent._assistant._providers import _tooling
 from epy_agent._assistant._providers.base import ChatRequest, ChatResponse
-from epy_agent._assistant._session.guide import (
+from epy_agent._assistant._sessions.guide import (
     Stage,
     Step,
     render_workflow,

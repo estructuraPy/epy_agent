@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from epy_agent._assistant._session.guide import (
+from epy_agent._assistant._sessions.guide import (
     read_declared,
     render_workflow,
 )

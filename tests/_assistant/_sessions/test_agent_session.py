@@ -13,8 +13,8 @@ from epy_agent._assistant._providers.errors import (
     ProviderNotApprovedError,
     ProviderUnavailableError,
 )
-from epy_agent._assistant._session import agent_session as module
-from epy_agent._assistant._session.agent_session import AgentSession
+from epy_agent._assistant._sessions import agent_session as module
+from epy_agent._assistant._sessions.agent_session import AgentSession
 from epy_agent.epy_suite_connect import preferred_provider
 
 
