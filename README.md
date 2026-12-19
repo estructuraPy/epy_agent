@@ -12,6 +12,25 @@ agent.register_tool("add", lambda a, b: a + b, "suma dos enteros")
 agent.run("cuanto es 2+3")
 ```
 
+## Workspace: providers, approval and the suite
+
+`epy_agent` (the `epy_agent` command) opens the workspace: chat, a live
+agent map and a kanban whose cards carry subtasks.
+
+- The default provider is the local one declared in
+  `_config/_settings/app.epyson` (`default_provider`). A provider whose
+  catalog entry declares `"hosting": "hosted"` (DeepSeek, for example)
+  is used only after the user approves the `use_hosted_provider` card;
+  without approval nothing leaves the machine.
+- Models matching `refused_model_patterns` (Opus) are never used; when no
+  model is named the first allowed model of the provider is taken.
+- The door tools reach every installed suite library through its
+  `epy_suite_connect`: `list_doors`, `describe_door` and `call_door`
+  (each call needs approval). Libraries are discovered, never listed.
+  Markdown is written with `write_markdown`; Blender and other
+  applications add their own tools through the plugin entry points
+  (`docs/PLUGINS.md`).
+
 ## Step-by-step guidance
 
 An application declares its own steps (the same pairs its

@@ -6,8 +6,13 @@ from pathlib import Path
 
 import pytest
 
+from epy_agent._assistant._chat import ChatUnavailableError
 from epy_agent._assistant._providers import registry
 from epy_agent._assistant._providers.base import ChatRequest, ChatResponse
+from epy_agent._assistant._providers.errors import (
+    ProviderNotApprovedError,
+    ProviderUnavailableError,
+)
 from epy_agent._assistant._session import agent_session as module
 from epy_agent._assistant._session.agent_session import AgentSession
 
@@ -52,10 +57,12 @@ def test_send_runs_the_agent_over_the_project_root(
 def test_empty_message_and_missing_model(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(module.chat, "default_model", lambda provider: "")
+    monkeypatch.setattr(module.chat, "list_models", lambda provider: [])
     with pytest.raises(ValueError, match="no model"):
         AgentSession("ollama", " ", project_root=tmp_path)
-    monkeypatch.setattr(module.chat, "default_model", lambda provider: "dflt")
+    monkeypatch.setattr(
+        module.chat, "list_models", lambda provider: ["dflt", "other"]
+    )
     session = AgentSession("ollama", "", project_root=tmp_path)
     assert session.model == "dflt"
     with pytest.raises(ValueError, match="empty"):
@@ -75,3 +82,108 @@ def test_questions_flow_through_the_session(tmp_path: Path) -> None:
         session.answer("x")
     session.cancel()
     assert session.dialogue.cancelled
+
+
+def test_an_opus_model_is_refused_by_name(tmp_path: Path) -> None:
+    assert module.refused_by("claude-opus-5-5") == "claude-opus"
+    assert module.refused_by("claude-sonnet-5-5") is None
+    with pytest.raises(ValueError, match="refused_model_patterns"):
+        AgentSession("anthropic", "claude-opus-5-5", project_root=tmp_path)
+
+
+def test_the_first_model_skips_a_refused_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(
+        module.chat,
+        "list_models",
+        lambda provider: ["claude-opus-5-5", "claude-sonnet-5-5"],
+    )
+    session = AgentSession("anthropic", "", project_root=tmp_path)
+    assert session.model == "claude-sonnet-5-5"
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        ChatUnavailableError("gone"),
+        ProviderUnavailableError("down", provider="ollama"),
+    ],
+)
+def test_an_unreachable_roster_yields_no_model(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure: Exception
+) -> None:
+    def fail(provider: str) -> list[str]:
+        raise failure
+
+    monkeypatch.setattr(module.chat, "list_models", fail)
+    with pytest.raises(ValueError, match="no model"):
+        AgentSession("ollama", "", project_root=tmp_path)
+
+
+def test_a_local_provider_needs_no_approval(
+    sent: list[ChatRequest], tmp_path: Path
+) -> None:
+    asked: list[str] = []
+
+    def confirm(tool: str, arguments: dict[str, object]) -> bool:
+        asked.append(tool)
+        return True
+
+    session = AgentSession(
+        "ollama", "small", project_root=tmp_path, confirm=confirm
+    )
+    assert session.hosted is False
+    session.send("list files")
+    assert "use_hosted_provider" not in asked
+
+
+def test_a_hosted_provider_without_a_gate_sends_nothing(
+    sent: list[ChatRequest], tmp_path: Path
+) -> None:
+    session = AgentSession(
+        "deepseek", "deepseek-v4-flash", project_root=tmp_path
+    )
+    with pytest.raises(ProviderNotApprovedError, match="deepseek"):
+        session.send("list files")
+    assert sent == []
+
+
+def test_a_denied_hosted_provider_sends_nothing_and_asks_again(
+    sent: list[ChatRequest], tmp_path: Path
+) -> None:
+    asked: list[tuple[str, dict[str, object]]] = []
+
+    def deny(tool: str, arguments: dict[str, object]) -> bool:
+        asked.append((tool, arguments))
+        return False
+
+    session = AgentSession(
+        "deepseek", "deepseek-v4-flash", project_root=tmp_path, confirm=deny
+    )
+    for _ in range(2):
+        with pytest.raises(ProviderNotApprovedError):
+            session.send("list files")
+    assert sent == []
+    assert asked[0] == (
+        "use_hosted_provider",
+        {"provider": "deepseek", "model": "deepseek-v4-flash"},
+    )
+    assert len(asked) == 2
+
+
+def test_an_approved_hosted_provider_is_asked_once(
+    sent: list[ChatRequest], tmp_path: Path
+) -> None:
+    asked: list[str] = []
+
+    def approve(tool: str, arguments: dict[str, object]) -> bool:
+        asked.append(tool)
+        return True
+
+    session = AgentSession(
+        "deepseek", "deepseek-v4-flash", project_root=tmp_path, confirm=approve
+    )
+    assert session.send("list files") == "listed ok"
+    assert asked.count("use_hosted_provider") == 1
+    assert session.approved is True

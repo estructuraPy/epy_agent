@@ -149,3 +149,11 @@ class ProviderRefusalError(ProviderError):
         super().__init__(message, provider=provider, model=model)
         self.category = category
         self.stop_reason = stop_reason
+
+
+class ProviderNotApprovedError(ProviderError):
+    """The user did not approve sending the session to a hosted provider.
+
+    Raised before any request leaves the machine. Never retried: the
+    same session asks again on its next message.
+    """

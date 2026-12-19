@@ -22,6 +22,9 @@
   "_repair_turns_comment": "Extra model calls allowed to fix an invalid structured action before its card is marked blocked.",
   "run_timeout_s": 60,
   "read_chars": 8000,
+  "door_package_prefix": "epy_",
+  "door_module": "epy_suite_connect",
+  "_door_comment": "The door tools (list_doors, describe_door, call_door) discover every importable package whose name starts with door_package_prefix and that carries a door_module subpackage; nothing lists the libraries. Each call_door needs the user's approval.",
   "rules": [
     "You are a general assistant agent. You work with the tools you are given and the project folder.",
     "Answer in the language of the user.",
